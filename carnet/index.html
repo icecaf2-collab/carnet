@@ -1,0 +1,1905 @@
+<!DOCTYPE html>
+<html lang="fr" class="h-full bg-slate-50">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SNCF – Service de Numérisation du Cadastre Foncier</title>
+    <!-- Tailwind CSS for modern styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome for professional icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart.js for analytics and dashboards -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- SheetJS for Excel export -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <!-- jsPDF for PDF export -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        sncf: {
+                            50: '#eef2ff',
+                            100: '#e0e7ff',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                            800: '#3730a3',
+                            900: '#312e81',
+                            dark: '#1e1b4b',
+                            accent: '#06b6d4'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        @media print {
+            .no-print { display: none !important; }
+            .print-only { display: block !important; }
+            body { background: white !important; }
+        }
+    </style>
+</head>
+<body class="h-full text-slate-800 antialiased">
+
+    <div id="app" class="min-h-full flex flex-col">
+        
+        <!-- ================= PAGE DE CONNEXION ================= -->
+        <div id="login-view" class="flex-1 flex items-center justify-center bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 px-4 py-12 sm:px-6 lg:px-8">
+            <div class="max-w-md w-full space-y-8 bg-white p-8 rounded-2xl shadow-2xl border border-slate-100">
+                <div class="text-center">
+                    <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-indigo-50 text-indigo-600 mb-4 shadow-inner">
+                        <i class="fa-solid fa-landmark text-2xl"></i>
+                    </div>
+                    <h2 class="text-xs font-bold tracking-widest text-indigo-600 uppercase">SNCF – République Démocratique du Congo</h2>
+                    <h1 class="mt-1 text-xl font-extrabold text-slate-900">SERVICE DE NUMÉRISATION DU CADASTRE FONCIER</h1>
+                    <p class="mt-2 text-sm text-slate-600">Veuillez vous identifier pour accéder à l'application.</p>
+                </div>
+
+                <div id="login-error" class="hidden bg-red-50 border-l-4 border-red-500 p-4 rounded-r-lg text-sm text-red-700">
+                    Adresse e-mail ou mot de passe incorrect.
+                </div>
+
+                <form class="mt-8 space-y-6" onsubmit="handleLogin(event)">
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Adresse e-mail</label>
+                            <div class="relative">
+                                <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+                                    <i class="fa-solid fa-envelope"></i>
+                                </span>
+                                <input id="login-email" type="email" required class="block w-full pl-10 pr-3 py-3 border border-slate-300 rounded-xl text-sm placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:border-indigo-600" placeholder="admin@sncf.cd">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Mot de passe</label>
+                            <div class="relative">
+                                <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+                                    <i class="fa-solid fa-lock"></i>
+                                </span>
+                                <input id="login-password" type="password" required class="block w-full pl-10 pr-10 py-3 border border-slate-300 rounded-xl text-sm placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:border-indigo-600" placeholder="••••••••">
+                                <button type="button" onclick="togglePassword()" class="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600">
+                                    <i id="toggle-pwd-icon" class="fa-solid fa-eye"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-between text-xs">
+                        <div class="flex items-center">
+                            <input id="remember-me" type="checkbox" class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-slate-300 rounded">
+                            <label for="remember-me" class="ml-2 text-slate-600">Se souvenir de moi</label>
+                        </div>
+                        <a href="#" onclick="alertPasswordHelp(event)" class="font-medium text-indigo-600 hover:text-indigo-500">Mot de passe oublié ?</a>
+                    </div>
+
+                    <div>
+                        <button type="submit" class="group relative w-full flex justify-center py-3 px-4 border border-transparent text-sm font-semibold rounded-xl text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 shadow-lg shadow-indigo-200 transition-all">
+                            SE CONNECTER
+                        </button>
+                    </div>
+
+                    <div class="pt-4 border-t border-slate-100 text-center">
+                        <p class="text-xs text-slate-500 mb-2">Comptes de démonstration pré-configurés :</p>
+                        <div class="flex justify-center gap-2">
+                            <button type="button" onclick="fillDemo('admin@sncf.cd', 'admin123')" class="px-2.5 py-1 text-xs bg-indigo-50 text-indigo-700 rounded-lg font-medium hover:bg-indigo-100">Admin</button>
+                            <button type="button" onclick="fillDemo('user@sncf.cd', 'user123')" class="px-2.5 py-1 text-xs bg-slate-100 text-slate-700 rounded-lg font-medium hover:bg-slate-200">Consultant</button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- ================= MAIN APPLICATION LAYOUT ================= -->
+        <div id="main-app" class="hidden flex-1 flex flex-col h-full bg-slate-50">
+            
+            <!-- Top Navbar -->
+            <header class="bg-white border-b border-slate-200 sticky top-0 z-30 no-print">
+                <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+                    <div class="flex items-center space-x-3">
+                        <button onclick="toggleSidebar()" class="p-2 rounded-xl text-slate-600 hover:bg-slate-100 lg:hidden">
+                            <i class="fa-solid fa-bars text-lg"></i>
+                        </button>
+                        <div class="flex items-center space-x-2">
+                            <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-md">
+                                <i class="fa-solid fa-landmark text-lg"></i>
+                            </div>
+                            <div>
+                                <span class="text-xs font-bold text-indigo-600 tracking-wider uppercase block">SNCF – RDC</span>
+                                <span class="text-sm font-bold text-slate-900 hidden sm:inline">Cadastre Foncier</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center space-x-4">
+                        <div class="hidden md:flex flex-col text-right">
+                            <span id="current-user-name" class="text-xs font-bold text-slate-800">Nom Utilisateur</span>
+                            <span id="current-user-role" class="text-[10px] uppercase font-semibold px-2 py-0.5 rounded-full inline-block mt-0.5">Rôle</span>
+                        </div>
+                        <div class="h-8 w-px bg-slate-200 hidden md:block"></div>
+                        <button onclick="logout()" class="flex items-center space-x-2 px-3 py-2 rounded-xl text-xs font-semibold text-red-600 bg-red-50 hover:bg-red-100 transition-colors">
+                            <i class="fa-solid fa-power-off"></i>
+                            <span class="hidden sm:inline">Déconnexion</span>
+                        </button>
+                    </div>
+                </div>
+            </header>
+
+            <div class="flex-1 flex overflow-hidden">
+                
+                <!-- Sidebar Navigation -->
+                <aside id="sidebar" class="w-64 bg-white border-r border-slate-200 flex flex-col z-20 transition-all duration-300 no-print fixed lg:static inset-y-0 left-0 transform -translate-x-full lg:translate-x-0">
+                    <div class="p-4 border-b border-slate-100 flex items-center justify-between lg:hidden">
+                        <span class="font-bold text-sm text-slate-900">Menu</span>
+                        <button onclick="toggleSidebar()" class="p-1 rounded-lg text-slate-500 hover:bg-slate-100">
+                            <i class="fa-solid fa-xmark text-lg"></i>
+                        </button>
+                    </div>
+                    <nav class="flex-1 overflow-y-auto p-4 space-y-1">
+                        <a href="#" onclick="switchView('dashboard')" data-nav="dashboard" class="nav-item flex items-center space-x-3 px-3 py-2.5 rounded-xl text-xs font-semibold text-indigo-600 bg-indigo-50 transition-colors">
+                            <i class="fa-solid fa-chart-pie w-5 text-center"></i>
+                            <span>Tableau de bord</span>
+                        </a>
+                        <a href="#" onclick="switchView('new-retrait')" data-nav="new-retrait" class="admin-only nav-item flex items-center space-x-3 px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-50 hover:text-indigo-600 transition-colors">
+                            <i class="fa-solid fa-square-plus w-5 text-center"></i>
+                            <span>Nouveau retrait</span>
+                        </a>
+                        <a href="#" onclick="switchView('new-retour')" data-nav="new-retour" class="admin-only nav-item flex items-center space-x-3 px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-50 hover:text-indigo-600 transition-colors">
+                            <i class="fa-solid fa-rotate-left w-5 text-center"></i>
+                            <span>Nouveau retour</span>
+                        </a>
+                        <a href="#" onclick="switchView('carnets')" data-nav="carnets" class="nav-item flex items-center space-x-3 px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-50 hover:text-indigo-600 transition-colors">
+                            <i class="fa-solid fa-book w-5 text-center"></i>
+                            <span>Tous les carnets</span>
+                        </a>
+                        <a href="#" onclick="switchView('balance')" data-nav="balance" class="nav-item flex items-center space-x-3 px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-50 hover:text-indigo-600 transition-colors">
+                            <i class="fa-solid fa-scale-balanced w-5 text-center"></i>
+                            <span>Balance</span>
+                        </a>
+                        <a href="#" onclick="switchView('synthese')" data-nav="synthese" class="nav-item flex items-center space-x-3 px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-50 hover:text-indigo-600 transition-colors">
+                            <i class="fa-solid fa-file-invoice w-5 text-center"></i>
+                            <span>Synthèse</span>
+                        </a>
+                        <a href="#" onclick="switchView('alertes')" data-nav="alertes" class="nav-item flex items-center space-x-3 px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-50 hover:text-indigo-600 transition-colors">
+                            <i class="fa-solid fa-triangle-exclamation w-5 text-center text-amber-500"></i>
+                            <span>Alertes</span>
+                            <span id="alert-badge" class="ml-auto bg-red-100 text-red-600 text-[10px] font-bold px-2 py-0.5 rounded-full">0</span>
+                        </a>
+                        <a href="#" onclick="switchView('recherche')" data-nav="recherche" class="nav-item flex items-center space-x-3 px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-50 hover:text-indigo-600 transition-colors">
+                            <i class="fa-solid fa-magnifying-glass w-5 text-center"></i>
+                            <span>Recherche</span>
+                        </a>
+                        <a href="#" onclick="switchView('statistiques')" data-nav="statistiques" class="nav-item flex items-center space-x-3 px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-50 hover:text-indigo-600 transition-colors">
+                            <i class="fa-solid fa-chart-column w-5 text-center"></i>
+                            <span>Statistiques</span>
+                        </a>
+                        <a href="#" onclick="switchView('historique')" data-nav="historique" class="admin-only nav-item flex items-center space-x-3 px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-50 hover:text-indigo-600 transition-colors">
+                            <i class="fa-solid fa-clock-rotate-left w-5 text-center"></i>
+                            <span>Historique</span>
+                        </a>
+                        <a href="#" onclick="switchView('impression')" data-nav="impression" class="nav-item flex items-center space-x-3 px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-50 hover:text-indigo-600 transition-colors">
+                            <i class="fa-solid fa-print w-5 text-center"></i>
+                            <span>Impression</span>
+                        </a>
+                        <a href="#" onclick="switchView('export')" data-nav="export" class="nav-item flex items-center space-x-3 px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-50 hover:text-indigo-600 transition-colors">
+                            <i class="fa-solid fa-download w-5 text-center"></i>
+                            <span>Exportation</span>
+                        </a>
+                        <a href="#" onclick="switchView('utilisateurs')" data-nav="utilisateurs" class="admin-only nav-item flex items-center space-x-3 px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-50 hover:text-indigo-600 transition-colors">
+                            <i class="fa-solid fa-users w-5 text-center"></i>
+                            <span>Utilisateurs</span>
+                        </a>
+                        <a href="#" onclick="switchView('parametres')" data-nav="parametres" class="admin-only nav-item flex items-center space-x-3 px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-50 hover:text-indigo-600 transition-colors">
+                            <i class="fa-solid fa-gear w-5 text-center"></i>
+                            <span>Paramètres</span>
+                        </a>
+                    </nav>
+                </aside>
+
+                <!-- Content Area -->
+                <main class="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
+                    
+                    <!-- 1. TABLEAU DE BORD -->
+                    <div id="view-dashboard" class="view-container space-y-6">
+                        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                            <div>
+                                <h1 class="text-xl font-bold text-slate-900">Tableau de Bord Général</h1>
+                                <p class="text-xs text-slate-500">Vue d'ensemble des carnets du Cadastre Foncier de la SNCF</p>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <button onclick="switchView('new-retrait')" class="admin-only inline-flex items-center space-x-2 px-3 py-2 bg-indigo-600 text-white rounded-xl text-xs font-semibold hover:bg-indigo-700 shadow-sm transition-all">
+                                    <i class="fa-solid fa-plus"></i>
+                                    <span>Nouveau Retrait</span>
+                                </button>
+                                <button onclick="switchView('new-retour')" class="admin-only inline-flex items-center space-x-2 px-3 py-2 bg-emerald-600 text-white rounded-xl text-xs font-semibold hover:bg-emerald-700 shadow-sm transition-all">
+                                    <i class="fa-solid fa-rotate-left"></i>
+                                    <span>Nouveau Retour</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Stat Cards -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+                            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center space-x-4">
+                                <div class="w-12 h-12 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-xl">
+                                    <i class="fa-solid fa-book-medical"></i>
+                                </div>
+                                <div>
+                                    <p class="text-xs font-semibold text-slate-500 uppercase">Total Retirés</p>
+                                    <h3 id="stat-total-retire" class="text-2xl font-extrabold text-slate-900">0</h3>
+                                </div>
+                            </div>
+
+                            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center space-x-4">
+                                <div class="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-xl">
+                                    <i class="fa-solid fa-book-bookmark"></i>
+                                </div>
+                                <div>
+                                    <p class="text-xs font-semibold text-slate-500 uppercase">Total Retournés</p>
+                                    <h3 id="stat-total-retourne" class="text-2xl font-extrabold text-slate-900">0</h3>
+                                </div>
+                            </div>
+
+                            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center space-x-4">
+                                <div class="w-12 h-12 rounded-xl bg-cyan-50 text-cyan-600 flex items-center justify-center text-xl">
+                                    <i class="fa-solid fa-scale-balanced"></i>
+                                </div>
+                                <div>
+                                    <p class="text-xs font-semibold text-slate-500 uppercase">Solde / Restants</p>
+                                    <h3 id="stat-solde" class="text-2xl font-extrabold text-slate-900">0</h3>
+                                </div>
+                            </div>
+
+                            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center space-x-4 cursor-pointer hover:border-amber-300 transition-all" onclick="switchView('alertes')">
+                                <div class="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-xl">
+                                    <i class="fa-solid fa-triangle-exclamation"></i>
+                                </div>
+                                <div>
+                                    <p class="text-xs font-semibold text-slate-500 uppercase">En Alerte</p>
+                                    <h3 id="stat-alertes" class="text-2xl font-extrabold text-amber-600">0</h3>
+                                </div>
+                            </div>
+
+                            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center space-x-4">
+                                <div class="w-12 h-12 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center text-xl">
+                                    <i class="fa-solid fa-map-location-dot"></i>
+                                </div>
+                                <div>
+                                    <p class="text-xs font-semibold text-slate-500 uppercase">Circonscriptions</p>
+                                    <h3 id="stat-circonscriptions" class="text-2xl font-extrabold text-slate-900">0</h3>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Recent Operations & Quick Chart preview -->
+                        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                            <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+                                <div class="flex items-center justify-between mb-4">
+                                    <h3 class="font-bold text-sm text-slate-900">Dernières Opérations Enregistrées</h3>
+                                    <button onclick="switchView('carnets')" class="text-xs font-semibold text-indigo-600 hover:text-indigo-800">Voir tout →</button>
+                                </div>
+                                <div class="overflow-x-auto">
+                                    <table class="w-full text-left text-xs">
+                                        <thead class="bg-slate-50 text-slate-500 uppercase font-semibold">
+                                            <tr>
+                                                <th class="p-3">N° Op.</th>
+                                                <th class="p-3">Date</th>
+                                                <th class="p-3">Personne</th>
+                                                <th class="p-3">Circonscription</th>
+                                                <th class="p-3">Ret. / Rêt.</th>
+                                                <th class="p-3">Statut</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="dashboard-recent-table" class="divide-y divide-slate-100">
+                                            <!-- Dynamique -->
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+
+                            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 flex flex-col">
+                                <h3 class="font-bold text-sm text-slate-900 mb-4">Taux Global de Retour</h3>
+                                <div class="flex-1 flex flex-col items-center justify-center">
+                                    <div class="relative w-40 h-40 flex items-center justify-center">
+                                        <canvas id="dashboard-donut-chart"></canvas>
+                                    </div>
+                                    <div class="mt-4 text-center">
+                                        <span id="dashboard-taux-text" class="text-xl font-extrabold text-indigo-600">0%</span>
+                                        <p class="text-xs text-slate-500 mt-1">des carnets restitués</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 2. FORMULAIRE « NOUVEAU RETRAIT » -->
+                    <div id="view-new-retrait" class="view-container hidden space-y-6 max-w-3xl mx-auto">
+                        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8">
+                            <div class="border-b border-slate-100 pb-4 mb-6">
+                                <h1 class="text-lg font-bold text-slate-900">Enregistrer un Nouveau Retrait de Carnets</h1>
+                                <p class="text-xs text-slate-500">Service de Numérisation du Cadastre Foncier – SNCF</p>
+                            </div>
+
+                            <form onsubmit="submitRetrait(event)" class="space-y-4">
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">N° Opération</label>
+                                        <input id="retrait-num" type="text" readonly class="block w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-bold text-slate-600">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Date du Retrait</label>
+                                        <input id="retrait-date" type="date" required class="block w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-indigo-600 focus:outline-none">
+                                    </div>
+                                </div>
+
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Nombre de carnets retirés</label>
+                                        <input id="retrait-quantite" type="number" min="1" required class="block w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-indigo-600 focus:outline-none" placeholder="Ex: 20">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Libellé</label>
+                                        <div class="flex gap-2">
+                                            <select id="retrait-libelle" class="flex-1 px-3 py-2.5 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-indigo-600 focus:outline-none">
+                                                <!-- Dynamique -->
+                                            </select>
+                                            <button type="button" onclick="promptAddLibelle()" class="px-3 py-2 bg-indigo-50 text-indigo-600 rounded-xl font-semibold text-xs hover:bg-indigo-100" title="Ajouter un libellé">+</button>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Circonscription</label>
+                                        <div class="flex gap-2">
+                                            <select id="retrait-circonscription" class="flex-1 px-3 py-2.5 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-indigo-600 focus:outline-none">
+                                                <!-- Dynamique -->
+                                            </select>
+                                            <button type="button" onclick="promptAddCirconscription()" class="px-3 py-2 bg-indigo-50 text-indigo-600 rounded-xl font-semibold text-xs hover:bg-indigo-100" title="Ajouter une circonscription">+</button>
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Personne qui retire</label>
+                                        <div class="flex gap-2">
+                                            <select id="retrait-personne" class="flex-1 px-3 py-2.5 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-indigo-600 focus:outline-none">
+                                                <!-- Dynamique -->
+                                            </select>
+                                            <button type="button" onclick="promptAddPersonne()" class="px-3 py-2 bg-indigo-50 text-indigo-600 rounded-xl font-semibold text-xs hover:bg-indigo-100" title="Ajouter une personne">+</button>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Observation (Facultatif)</label>
+                                    <textarea id="retrait-observation" rows="3" class="block w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-indigo-600 focus:outline-none" placeholder="Remarques particulières..."></textarea>
+                                </div>
+
+                                <div class="flex items-center justify-end space-x-3 pt-4 border-t border-slate-100">
+                                    <button type="button" onclick="switchView('dashboard')" class="px-4 py-2.5 border border-slate-300 text-slate-700 rounded-xl text-xs font-semibold hover:bg-slate-50">ANNULER</button>
+                                    <button type="submit" class="px-6 py-2.5 bg-indigo-600 text-white rounded-xl text-xs font-semibold hover:bg-indigo-700 shadow-md">ENREGISTRER</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+
+                    <!-- 3. FORMULAIRE « NOUVEAU RETOUR » -->
+                    <div id="view-new-retour" class="view-container hidden space-y-6 max-w-3xl mx-auto">
+                        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8">
+                            <div class="border-b border-slate-100 pb-4 mb-6">
+                                <h1 class="text-lg font-bold text-slate-900">Enregistrer un Retour de Carnets</h1>
+                                <p class="text-xs text-slate-500">Lié à un retrait existant du Cadastre Foncier</p>
+                            </div>
+
+                            <form onsubmit="submitRetour(event)" class="space-y-4">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Sélectionner l'Opération de Retrait</label>
+                                    <select id="retour-operation-select" onchange="onSelectRetourOperation()" required class="block w-full px-3 py-3 border border-slate-300 rounded-xl text-sm font-semibold focus:ring-2 focus:ring-indigo-600 focus:outline-none">
+                                        <option value="">-- Choisir une opération avec solde positif --</option>
+                                    </select>
+                                </div>
+
+                                <!-- Summary Box of Selected Operation -->
+                                <div id="retour-summary-box" class="hidden bg-slate-50 border border-slate-200 rounded-2xl p-4 grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
+                                    <div>
+                                        <span class="text-slate-500 block">Date Retrait</span>
+                                        <span id="sum-date" class="font-bold text-slate-900">-</span>
+                                    </div>
+                                    <div>
+                                        <span class="text-slate-500 block">Libellé & Circo</span>
+                                        <span id="sum-lib-circo" class="font-bold text-slate-900">-</span>
+                                    </div>
+                                    <div>
+                                        <span class="text-slate-500 block">Personne</span>
+                                        <span id="sum-personne" class="font-bold text-slate-900">-</span>
+                                    </div>
+                                    <div>
+                                        <span class="text-slate-500 block">Solde Disponible</span>
+                                        <span id="sum-solde" class="font-extrabold text-indigo-600 text-sm">-</span>
+                                    </div>
+                                </div>
+
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Date du Retour</label>
+                                        <input id="retour-date" type="date" required class="block w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-indigo-600 focus:outline-none">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Carnets Retournés (Quantité)</label>
+                                        <select id="retour-quantite-select" onchange="onRetourQuantiteChange()" required class="block w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm font-semibold focus:ring-2 focus:ring-indigo-600 focus:outline-none">
+                                            <option value="">-- Sélectionnez d'abord une opération --</option>
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <!-- Bilan instantané en temps réel -->
+                                <div id="bilan-instantane" class="hidden bg-indigo-50 border border-indigo-200 rounded-2xl p-4 space-y-2">
+                                    <h4 class="text-xs font-bold text-indigo-900 uppercase">📊 BILAN DE L'OPÉRATION EN TEMPS RÉEL</h4>
+                                    <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 text-center text-xs">
+                                        <div class="bg-white p-2 rounded-xl shadow-sm"><span class="text-slate-500 block text-[10px]">Retirés</span><span id="bilan-retires" class="font-bold text-slate-900">0</span></div>
+                                        <div class="bg-white p-2 rounded-xl shadow-sm"><span class="text-slate-500 block text-[10px]">Déjà Rêt.</span><span id="bilan-deja" class="font-bold text-slate-900">0</span></div>
+                                        <div class="bg-white p-2 rounded-xl shadow-sm"><span class="text-slate-500 block text-[10px]">Nouveau</span><span id="bilan-nouveau" class="font-bold text-indigo-600">0</span></div>
+                                        <div class="bg-white p-2 rounded-xl shadow-sm"><span class="text-slate-500 block text-[10px]">Total Rêt.</span><span id="bilan-total" class="font-bold text-emerald-600">0</span></div>
+                                        <div class="bg-white p-2 rounded-xl shadow-sm col-span-2 sm:col-span-1"><span class="text-slate-500 block text-[10px]">Solde Reste</span><span id="bilan-solde" class="font-extrabold text-cyan-600">0</span></div>
+                                    </div>
+                                </div>
+
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Personne qui retourne</label>
+                                        <select id="retour-personne" required class="block w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-indigo-600 focus:outline-none">
+                                            <!-- Dynamique -->
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Observation (Facultatif)</label>
+                                        <input id="retour-observation" type="text" class="block w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-indigo-600 focus:outline-none" placeholder="État des carnets...">
+                                    </div>
+                                </div>
+
+                                <div class="flex items-center justify-end space-x-3 pt-4 border-t border-slate-100">
+                                    <button type="button" onclick="switchView('dashboard')" class="px-4 py-2.5 border border-slate-300 text-slate-700 rounded-xl text-xs font-semibold hover:bg-slate-50">ANNULER</button>
+                                    <button type="submit" class="px-6 py-2.5 bg-emerald-600 text-white rounded-xl text-xs font-semibold hover:bg-emerald-700 shadow-md">ENREGISTRER LE RETOUR</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+
+                    <!-- 4. TOUS LES CARNETS -->
+                    <div id="view-carnets" class="view-container hidden space-y-6">
+                        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                            <div>
+                                <h1 class="text-xl font-bold text-slate-900">Registre de Tous les Carnets</h1>
+                                <p class="text-xs text-slate-500">Liste exhaustive des opérations de retraits et retours</p>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <button onclick="switchView('new-retrait')" class="admin-only px-3 py-2 bg-indigo-600 text-white rounded-xl text-xs font-semibold hover:bg-indigo-700">+ Retrait</button>
+                                <button onclick="switchView('new-retour')" class="admin-only px-3 py-2 bg-emerald-600 text-white rounded-xl text-xs font-semibold hover:bg-emerald-700">+ Retour</button>
+                            </div>
+                        </div>
+
+                        <!-- Filtres rapides -->
+                        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm grid grid-cols-1 sm:grid-cols-4 gap-3">
+                            <input id="filter-search" type="text" oninput="renderCarnetsTable()" placeholder="Rechercher (N°, personne...)" class="px-3 py-2 border border-slate-300 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-indigo-600">
+                            <select id="filter-circo" onchange="renderCarnetsTable()" class="px-3 py-2 border border-slate-300 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-indigo-600">
+                                <option value="">Toutes les circonscriptions</option>
+                            </select>
+                            <select id="filter-statut" onchange="renderCarnetsTable()" class="px-3 py-2 border border-slate-300 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-indigo-600">
+                                <option value="">Tous les statuts</option>
+                                <option value="RETOURNÉ">Retourné</option>
+                                <option value="PARTIELLEMENT RETOURNÉ">Partiellement retourné</option>
+                                <option value="NON RETOURNÉ">Non retourné</option>
+                                <option value="EN ALERTE">En alerte</option>
+                            </select>
+                            <button onclick="resetFilters()" class="px-3 py-2 bg-slate-100 text-slate-700 rounded-xl text-xs font-semibold hover:bg-slate-200">🔄 Réinitialiser</button>
+                        </div>
+
+                        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-left text-xs">
+                                    <thead class="bg-slate-50 text-slate-500 uppercase font-semibold">
+                                        <tr>
+                                            <th class="p-3">N° Op.</th>
+                                            <th class="p-3">Date Retrait</th>
+                                            <th class="p-3">Libellé</th>
+                                            <th class="p-3">Circonscription</th>
+                                            <th class="p-3">Personne</th>
+                                            <th class="p-3 text-center">Ret.</th>
+                                            <th class="p-3 text-center">Rêt.</th>
+                                            <th class="p-3 text-center">Solde</th>
+                                            <th class="p-3">Statut</th>
+                                            <th class="p-3 text-right">Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="carnets-table-body" class="divide-y divide-slate-100">
+                                        <!-- Dynamique -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 5. BALANCE -->
+                    <div id="view-balance" class="view-container hidden space-y-6">
+                        <div>
+                            <h1 class="text-xl font-bold text-slate-900">⚖️ Balance Générale & Analytique des Carnets</h1>
+                            <p class="text-xs text-slate-500">Équilibre des flux par circonscription, libellé et personne</p>
+                        </div>
+
+                        <!-- General Balance Box -->
+                        <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
+                            <div class="bg-indigo-900 text-white p-5 rounded-2xl shadow-md">
+                                <span class="text-xs font-bold uppercase text-indigo-200">Total Retiré Global</span>
+                                <h2 id="balance-tot-retire" class="text-3xl font-extrabold mt-1">0</h2>
+                            </div>
+                            <div class="bg-emerald-800 text-white p-5 rounded-2xl shadow-md">
+                                <span class="text-xs font-bold uppercase text-emerald-200">Total Retourné Global</span>
+                                <h2 id="balance-tot-retourne" class="text-3xl font-extrabold mt-1">0</h2>
+                            </div>
+                            <div class="bg-cyan-800 text-white p-5 rounded-2xl shadow-md">
+                                <span class="text-xs font-bold uppercase text-cyan-200">Total Restant Global (Solde)</span>
+                                <h2 id="balance-tot-restant" class="text-3xl font-extrabold mt-1">0</h2>
+                            </div>
+                            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-center">
+                                <span class="text-xs font-bold uppercase text-slate-500">Taux de Restitution</span>
+                                <h2 id="balance-taux" class="text-3xl font-extrabold text-indigo-600 mt-1">0%</h2>
+                            </div>
+                        </div>
+
+                        <!-- Balances Tables Grid -->
+                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                            <!-- Balance par Circonscription -->
+                            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+                                <h3 class="font-bold text-sm text-slate-900 mb-4">Balance par Circonscription</h3>
+                                <div class="overflow-x-auto">
+                                    <table class="w-full text-left text-xs">
+                                        <thead class="bg-slate-50 text-slate-500 uppercase font-semibold">
+                                            <tr>
+                                                <th class="p-3">Circonscription</th>
+                                                <th class="p-3 text-center">Retirés</th>
+                                                <th class="p-3 text-center">Retournés</th>
+                                                <th class="p-3 text-center">Solde</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="balance-circo-body" class="divide-y divide-slate-100"></tbody>
+                                    </table>
+                                </div>
+                            </div>
+
+                            <!-- Balance par Libellé & Personne -->
+                            <div class="space-y-6">
+                                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+                                    <h3 class="font-bold text-sm text-slate-900 mb-4">Balance par Libellé</h3>
+                                    <div class="overflow-x-auto">
+                                        <table class="w-full text-left text-xs">
+                                            <thead class="bg-slate-50 text-slate-500 uppercase font-semibold">
+                                                <tr>
+                                                    <th class="p-3">Libellé</th>
+                                                    <th class="p-3 text-center">Retirés</th>
+                                                    <th class="p-3 text-center">Retournés</th>
+                                                    <th class="p-3 text-center">Solde</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody id="balance-libelle-body" class="divide-y divide-slate-100"></tbody>
+                                        </table>
+                                    </div>
+                                </div>
+
+                                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+                                    <h3 class="font-bold text-sm text-slate-900 mb-4">Balance par Personne</h3>
+                                    <div class="overflow-x-auto">
+                                        <table class="w-full text-left text-xs">
+                                            <thead class="bg-slate-50 text-slate-500 uppercase font-semibold">
+                                                <tr>
+                                                    <th class="p-3">Personne</th>
+                                                    <th class="p-3 text-center">Retirés</th>
+                                                    <th class="p-3 text-center">Retournés</th>
+                                                    <th class="p-3 text-center">Solde</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody id="balance-personne-body" class="divide-y divide-slate-100"></tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 6. SYNTHÈSE -->
+                    <div id="view-synthese" class="view-container hidden space-y-6">
+                        <div>
+                            <h1 class="text-xl font-bold text-slate-900">📊 Synthèse Administrative du Cadastre Foncier</h1>
+                            <p class="text-xs text-slate-500">Indicateurs clés de performance et ratios de gestion</p>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                            <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+                                <span class="text-xs font-semibold text-slate-500 uppercase">Total Opérations de Retrait</span>
+                                <h3 id="synth-op-count" class="text-3xl font-extrabold text-slate-900 mt-2">0</h3>
+                            </div>
+                            <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+                                <span class="text-xs font-semibold text-slate-500 uppercase">Taux de Retour Global</span>
+                                <h3 id="synth-taux" class="text-3xl font-extrabold text-indigo-600 mt-2">0%</h3>
+                            </div>
+                            <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+                                <span class="text-xs font-semibold text-slate-500 uppercase">Opérations en Alerte (>30j)</span>
+                                <h3 id="synth-alert-count" class="text-3xl font-extrabold text-amber-600 mt-2">0</h3>
+                            </div>
+                        </div>
+
+                        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
+                            <h3 class="font-bold text-sm text-slate-900">Rapport Analytique Détaillé</h3>
+                            <p class="text-xs text-slate-600 leading-relaxed">
+                                Ce rapport est généré automatiquement par le Service de Numérisation du Cadastre Foncier de la SNCF. Il compile l'ensemble des flux de carnets (Cadre et Titres Immobiliers) à travers toutes les circonscriptions opérationnelles (Lubero, Beni Ville, Oicha, Butembo I, Butembo II, Kyondo). Le solde global représente les carnets actuellement en circulation auprès des agents habilités. Tout retard supérieur à 30 jours déclenche une alerte administrative automatique pour suivi de restitution.
+                            </p>
+                            <div class="pt-4 flex gap-3">
+                                <button onclick="switchView('impression')" class="px-4 py-2 bg-indigo-600 text-white rounded-xl text-xs font-semibold shadow-sm hover:bg-indigo-700"><i class="fa-solid fa-print mr-1"></i> Imprimer le Rapport</button>
+                                <button onclick="switchView('export')" class="px-4 py-2 bg-emerald-600 text-white rounded-xl text-xs font-semibold shadow-sm hover:bg-emerald-700"><i class="fa-solid fa-download mr-1"></i> Exporter</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 7. ALERTES -->
+                    <div id="view-alertes" class="view-container hidden space-y-6">
+                        <div>
+                            <h1 class="text-xl font-bold text-slate-900">⚠️ Alertes de Retard (Délai > 30 Jours)</h1>
+                            <p class="text-xs text-slate-500">Carnets non restitués dont le délai réglementaire de 30 jours est dépassé</p>
+                        </div>
+
+                        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-left text-xs">
+                                    <thead class="bg-amber-50 text-amber-900 uppercase font-semibold">
+                                        <tr>
+                                            <th class="p-3">N° Op.</th>
+                                            <th class="p-3">Personne</th>
+                                            <th class="p-3">Circonscription</th>
+                                            <th class="p-3">Libellé</th>
+                                            <th class="p-3">Date Retrait</th>
+                                            <th class="p-3 text-center">Retirés</th>
+                                            <th class="p-3 text-center">Retournés</th>
+                                            <th class="p-3 text-center">Solde</th>
+                                            <th class="p-3 text-center">Jours Écoulés</th>
+                                            <th class="p-3 text-right">Action</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="alertes-table-body" class="divide-y divide-slate-100">
+                                        <!-- Dynamique -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 8. RECHERCHE -->
+                    <div id="view-recherche" class="view-container hidden space-y-6">
+                        <div>
+                            <h1 class="text-xl font-bold text-slate-900">🔍 Recherche Avancée et Filtrage</h1>
+                            <p class="text-xs text-slate-500">Recherche multicritère dans l'ensemble de la base de données</p>
+                        </div>
+
+                        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Mot-clé / N° Opération / Personne</label>
+                                    <input id="search-keyword" type="text" oninput="executeAdvancedSearch()" placeholder="Rechercher..." class="block w-full px-3 py-2.5 border border-slate-300 rounded-xl text-xs focus:ring-2 focus:ring-indigo-600 focus:outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Circonscription</label>
+                                    <select id="search-circo" onchange="executeAdvancedSearch()" class="block w-full px-3 py-2.5 border border-slate-300 rounded-xl text-xs focus:ring-2 focus:ring-indigo-600 focus:outline-none">
+                                        <option value="">Toutes</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Libellé</label>
+                                    <select id="search-libelle" onchange="executeAdvancedSearch()" class="block w-full px-3 py-2.5 border border-slate-300 rounded-xl text-xs focus:ring-2 focus:ring-indigo-600 focus:outline-none">
+                                        <option value="">Tous</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-left text-xs">
+                                    <thead class="bg-slate-50 text-slate-500 uppercase font-semibold">
+                                        <tr>
+                                            <th class="p-3">N° Op.</th>
+                                            <th class="p-3">Date</th>
+                                            <th class="p-3">Libellé</th>
+                                            <th class="p-3">Circonscription</th>
+                                            <th class="p-3">Personne</th>
+                                            <th class="p-3 text-center">Ret.</th>
+                                            <th class="p-3 text-center">Rêt.</th>
+                                            <th class="p-3 text-center">Solde</th>
+                                            <th class="p-3">Statut</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="search-results-body" class="divide-y divide-slate-100">
+                                        <!-- Dynamique -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 9. STATISTIQUES -->
+                    <div id="view-statistiques" class="view-container hidden space-y-6">
+                        <div>
+                            <h1 class="text-xl font-bold text-slate-900">📈 Graphiques et Statistiques Analytiques</h1>
+                            <p class="text-xs text-slate-500">Visualisations graphiques interactives en temps réel</p>
+                        </div>
+
+                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                                <h3 class="font-bold text-sm text-slate-900 mb-4">Solde par Circonscription</h3>
+                                <div class="h-64"><canvas id="chart-circo"></canvas></div>
+                            </div>
+                            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                                <h3 class="font-bold text-sm text-slate-900 mb-4">Répartition par Libellé</h3>
+                                <div class="h-64 flex justify-center"><canvas id="chart-libelle"></canvas></div>
+                            </div>
+                            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                                <h3 class="font-bold text-sm text-slate-900 mb-4">Retraits vs Retournés par Mois</h3>
+                                <div class="h-64"><canvas id="chart-mensuel"></canvas></div>
+                            </div>
+                            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                                <h3 class="font-bold text-sm text-slate-900 mb-4">Solde par Personne</h3>
+                                <div class="h-64"><canvas id="chart-personne"></canvas></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 10. HISTORIQUE -->
+                    <div id="view-historique" class="view-container hidden space-y-6">
+                        <div>
+                            <h1 class="text-xl font-bold text-slate-900">🕐 Journal d'Historique et Traçabilité</h1>
+                            <p class="text-xs text-slate-500">Traçabilité administrative de toutes les actions effectuées</p>
+                        </div>
+
+                        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-left text-xs">
+                                    <thead class="bg-slate-50 text-slate-500 uppercase font-semibold">
+                                        <tr>
+                                            <th class="p-3">Utilisateur</th>
+                                            <th class="p-3">Action Réalisée</th>
+                                            <th class="p-3">Date</th>
+                                            <th class="p-3">Heure</th>
+                                            <th class="p-3">Opération / Détails</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="historique-table-body" class="divide-y divide-slate-100">
+                                        <!-- Dynamique -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 11. IMPRESSION -->
+                    <div id="view-impression" class="view-container hidden space-y-6">
+                        <div>
+                            <h1 class="text-xl font-bold text-slate-900">🖨️ Centre d'Impression Documentaire</h1>
+                            <p class="text-xs text-slate-500">Génération de documents officiels conformes SNCF</p>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between space-y-4">
+                                <div>
+                                    <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center mb-3"><i class="fa-solid fa-scale-balanced"></i></div>
+                                    <h3 class="font-bold text-sm text-slate-900">Balance Générale</h3>
+                                    <p class="text-xs text-slate-500 mt-1">État récapitulatif des retraits et retours globaux.</p>
+                                </div>
+                                <button onclick="printDocument('balance')" class="w-full py-2 bg-indigo-600 text-white rounded-xl text-xs font-semibold hover:bg-indigo-700">Imprimer</button>
+                            </div>
+
+                            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between space-y-4">
+                                <div>
+                                    <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center mb-3"><i class="fa-solid fa-list"></i></div>
+                                    <h3 class="font-bold text-sm text-slate-900">Registre des Opérations</h3>
+                                    <p class="text-xs text-slate-500 mt-1">Liste complète de tous les mouvements de carnets.</p>
+                                </div>
+                                <button onclick="printDocument('carnets')" class="w-full py-2 bg-indigo-600 text-white rounded-xl text-xs font-semibold hover:bg-indigo-700">Imprimer</button>
+                            </div>
+
+                            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between space-y-4">
+                                <div>
+                                    <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center mb-3"><i class="fa-solid fa-triangle-exclamation"></i></div>
+                                    <h3 class="font-bold text-sm text-slate-900">Rapport des Alertes</h3>
+                                    <p class="text-xs text-slate-500 mt-1">Liste des retards supérieurs à 30 jours.</p>
+                                </div>
+                                <button onclick="printDocument('alertes')" class="w-full py-2 bg-indigo-600 text-white rounded-xl text-xs font-semibold hover:bg-indigo-700">Imprimer</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 12. EXPORTATION -->
+                    <div id="view-export" class="view-container hidden space-y-6">
+                        <div>
+                            <h1 class="text-xl font-bold text-slate-900">📥 Exportation des Données</h1>
+                            <p class="text-xs text-slate-500">Téléchargement des rapports au format Excel ou PDF</p>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                            <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex flex-col items-center text-center space-y-4">
+                                <div class="w-16 h-16 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-2xl">
+                                    <i class="fa-solid fa-file-excel"></i>
+                                </div>
+                                <div>
+                                    <h3 class="font-bold text-sm text-slate-900">Exportation Excel (.xlsx)</h3>
+                                    <p class="text-xs text-slate-500 mt-1">Télécharger toutes les données du registre pour analyse approfondie.</p>
+                                </div>
+                                <button onclick="exportExcel()" class="px-6 py-2.5 bg-emerald-600 text-white rounded-xl text-xs font-semibold hover:bg-emerald-700 shadow-sm">Télécharger Excel</button>
+                            </div>
+
+                            <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex flex-col items-center text-center space-y-4">
+                                <div class="w-16 h-16 rounded-2xl bg-red-50 text-red-600 flex items-center justify-center text-2xl">
+                                    <i class="fa-solid fa-file-pdf"></i>
+                                </div>
+                                <div>
+                                    <h3 class="font-bold text-sm text-slate-900">Exportation PDF (.pdf)</h3>
+                                    <p class="text-xs text-slate-500 mt-1">Générer un rapport officiel formaté prêt pour archivage.</p>
+                                </div>
+                                <button onclick="exportPDF()" class="px-6 py-2.5 bg-red-600 text-white rounded-xl text-xs font-semibold hover:bg-red-700 shadow-sm">Télécharger PDF</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 13. UTILISATEURS -->
+                    <div id="view-utilisateurs" class="view-container hidden space-y-6">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <h1 class="text-xl font-bold text-slate-900">👥 Gestion des Utilisateurs et Rôles</h1>
+                                <p class="text-xs text-slate-500">Contrôle d'accès et habilitations du personnel SNCF</p>
+                            </div>
+                            <button onclick="promptAddUser()" class="px-3 py-2 bg-indigo-600 text-white rounded-xl text-xs font-semibold hover:bg-indigo-700">+ Nouvel Utilisateur</button>
+                        </div>
+
+                        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-left text-xs">
+                                    <thead class="bg-slate-50 text-slate-500 uppercase font-semibold">
+                                        <tr>
+                                            <th class="p-3">Nom</th>
+                                            <th class="p-3">Email</th>
+                                            <th class="p-3">Rôle</th>
+                                            <th class="p-3">Statut</th>
+                                            <th class="p-3 text-right">Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="users-table-body" class="divide-y divide-slate-100">
+                                        <!-- Dynamique -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 14. PARAMÈTRES -->
+                    <div id="view-parametres" class="view-container hidden space-y-6 max-w-2xl mx-auto">
+                        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-6">
+                            <div>
+                                <h1 class="text-lg font-bold text-slate-900">⚙️ Paramètres de l'Application</h1>
+                                <p class="text-xs text-slate-500">Configuration des listes de référence et circonscriptions</p>
+                            </div>
+
+                            <div class="space-y-4">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Circonscriptions Actives</label>
+                                    <div id="settings-circo-list" class="flex flex-wrap gap-2 mb-2"></div>
+                                    <button onclick="promptAddCirconscription()" class="px-3 py-1.5 bg-indigo-50 text-indigo-600 rounded-xl text-xs font-semibold hover:bg-indigo-100">+ Ajouter Circonscription</button>
+                                </div>
+
+                                <div class="pt-4 border-t border-slate-100">
+                                    <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Libellés de Carnets</label>
+                                    <div id="settings-libelle-list" class="flex flex-wrap gap-2 mb-2"></div>
+                                    <button onclick="promptAddLibelle()" class="px-3 py-1.5 bg-indigo-50 text-indigo-600 rounded-xl text-xs font-semibold hover:bg-indigo-100">+ Ajouter Libellé</button>
+                                </div>
+
+                                <div class="pt-4 border-t border-slate-100">
+                                    <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Personnes / Agents Habilités</label>
+                                    <div id="settings-personne-list" class="flex flex-wrap gap-2 mb-2"></div>
+                                    <button onclick="promptAddPersonne()" class="px-3 py-1.5 bg-indigo-50 text-indigo-600 rounded-xl text-xs font-semibold hover:bg-indigo-100">+ Ajouter Personne</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                </main>
+            </div>
+        </div>
+
+        <!-- ================= MODAL DETAILS / VIEW OP ================= -->
+        <div id="modal-details" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+            <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full p-6 space-y-4">
+                <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                    <h3 class="font-bold text-sm text-slate-900">Détails de l'Opération</h3>
+                    <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
+                </div>
+                <div id="modal-content" class="space-y-3 text-xs text-slate-700">
+                    <!-- Dynamique -->
+                </div>
+                <div class="pt-3 border-t border-slate-100 flex justify-end">
+                    <button onclick="closeModal()" class="px-4 py-2 bg-slate-100 text-slate-700 rounded-xl font-semibold hover:bg-slate-200">Fermer</button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // --- APPLICATION STATE & LOCAL STORAGE ---
+        const STORAGE_KEY = 'sncf_cadastre_data_v1';
+
+        let appData = {
+            currentUser: null,
+            users: [
+                { id: 1, name: 'Administrateur Principal', email: 'admin@sncf.cd', password: 'admin123', role: 'ADMIN', statut: 'Actif', date: '25/08/2026' },
+                { id: 2, name: 'Jean Dupont (Consultant)', email: 'user@sncf.cd', password: 'user123', role: 'USER', statut: 'Actif', date: '25/08/2026' }
+            ],
+            circonscriptions: ['Lubero', 'Beni Ville', 'Oicha', 'Butembo I', 'Butembo II', 'Kyondo'],
+            libelles: ['Cadre', 'Titres immobiliers'],
+            personnes: [
+                { nom: 'Cecile', tel: '+243 992 181 231' },
+                { nom: 'Jean-Marc Kabuya', tel: '+243 812 345 678' },
+                { nom: 'Marie Kahindo', tel: '+243 970 112 233' }
+            ],
+            retraits: [
+                { id: 1, numOp: 'OP-RET-2026-001', date: '2026-07-01', quantite: 20, libelle: 'Cadre', circonscription: 'Lubero', personne: 'Cecile', tel: '+243 992 181 231', observation: 'Retrait initial de démonstration', utilisateur: 'Administrateur Principal' },
+                { id: 2, numOp: 'OP-RET-2026-002', date: '2026-08-01', quantite: 15, libelle: 'Titres immobiliers', circonscription: 'Beni Ville', personne: 'Jean-Marc Kabuya', tel: '+243 812 345 678', observation: 'Dotation mensuelle', utilisateur: 'Administrateur Principal' }
+            ],
+            retours: [
+                { id: 1, numRetour: 'RET-2026-001', opId: 1, date: '2026-07-10', quantite: 8, personne: 'Cecile', observation: 'Premier versement partiel', utilisateur: 'Administrateur Principal' },
+                { id: 2, numRetour: 'RET-2026-002', opId: 1, date: '2026-07-20', quantite: 5, personne: 'Cecile', observation: 'Deuxième versement', utilisateur: 'Administrateur Principal' },
+                { id: 3, numRetour: 'RET-2026-003', opId: 1, date: '2026-07-28', quantite: 7, personne: 'Cecile', observation: 'Solde complet retourné', utilisateur: 'Administrateur Principal' }
+            ],
+            historique: [
+                { id: 1, utilisateur: 'Administrateur Principal', action: 'Retrait enregistré', date: '01/07/2026', heure: '10:00', op: 'OP-RET-2026-001' },
+                { id: 2, utilisateur: 'Administrateur Principal', action: 'Retour enregistré', date: '10/07/2026', heure: '11:15', op: 'OP-RET-2026-001 (8 carnets)' },
+                { id: 3, utilisateur: 'Administrateur Principal', action: 'Retrait enregistré', date: '01/08/2026', heure: '09:30', op: 'OP-RET-2026-002' }
+            ]
+        };
+
+        function saveToStorage() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+        }
+
+        function loadFromStorage() {
+            const saved = localStorage.getItem(STORAGE_KEY);
+            if (saved) {
+                try {
+                    appData = JSON.parse(saved);
+                } catch(e) { console.error(e); }
+            }
+        }
+
+        // --- INITIALIZATION ---
+        window.onload = function() {
+            loadFromStorage();
+            // Default date fields
+            const today = new Date().toISOString().split('T')[0];
+            if(document.getElementById('retrait-date')) document.getElementById('retrait-date').value = today;
+            if(document.getElementById('retour-date')) document.getElementById('retour-date').value = today;
+            if(document.getElementById('retrait-num')) document.getElementById('retrait-num').value = generateOpNum();
+            
+            populateSelects();
+        };
+
+        function generateOpNum() {
+            const rand = Math.floor(100 + Math.random() * 900);
+            return `OP-RET-2026-${String(appData.retraits.length + 1).padStart(3, '0')}`;
+        }
+
+        // --- AUTHENTICATION ---
+        function handleLogin(e) {
+            e.preventDefault();
+            const email = document.getElementById('login-email').value.trim();
+            const password = document.getElementById('login-password').value;
+            const errBox = document.getElementById('login-error');
+
+            const user = appData.users.find(u => u.email === email && u.password === password && u.statut === 'Actif');
+            if (user) {
+                appData.currentUser = user;
+                errBox.classList.add('hidden');
+                document.getElementById('login-view').classList.add('hidden');
+                document.getElementById('main-app').classList.remove('hidden');
+                
+                // Update header info
+                document.getElementById('current-user-name').innerText = user.name;
+                const roleBadge = document.getElementById('current-user-role');
+                roleBadge.innerText = user.role === 'ADMIN' ? 'Administrateur' : 'Consultant';
+                roleBadge.className = user.role === 'ADMIN' 
+                    ? 'text-[10px] uppercase font-semibold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700' 
+                    : 'text-[10px] uppercase font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700';
+
+                // Handle admin-only menu items visibility
+                const adminElements = document.querySelectorAll('.admin-only');
+                adminElements.forEach(el => {
+                    if (user.role !== 'ADMIN') el.classList.add('hidden');
+                    else el.classList.remove('hidden');
+                });
+
+                refreshAllViews();
+                switchView('dashboard');
+            } else {
+                errBox.classList.remove('hidden');
+            }
+        }
+
+        function fillDemo(email, pwd) {
+            document.getElementById('login-email').value = email;
+            document.getElementById('login-password').value = pwd;
+        }
+
+        function togglePassword() {
+            const pwdInput = document.getElementById('login-password');
+            const icon = document.getElementById('toggle-pwd-icon');
+            if(pwdInput.type === 'password') {
+                pwdInput.type = 'text';
+                icon.className = 'fa-solid fa-eye-slash';
+            } else {
+                pwdInput.type = 'password';
+                icon.className = 'fa-solid fa-eye';
+            }
+        }
+
+        function logout() {
+            appData.currentUser = null;
+            document.getElementById('main-app').classList.add('hidden');
+            document.getElementById('login-view').classList.remove('hidden');
+            document.getElementById('login-password').value = '';
+        }
+
+        function promptPasswordHelp(e) {
+            e.preventDefault();
+            alert("Pour réinitialiser votre mot de passe, veuillez contacter l'administrateur principal du service SNCF.");
+        }
+
+        // --- NAVIGATION ---
+        function switchView(viewId) {
+            // Check security for admin-only views
+            const adminViews = ['new-retrait', 'new-retour', 'historique', 'utilisateurs', 'parametres'];
+            if (adminViews.includes(viewId) && appData.currentUser && appData.currentUser.role !== 'ADMIN') {
+                alert("Accès refusé : Seul l'administrateur peut accéder à cette fonctionnalité.");
+                return;
+            }
+
+            document.querySelectorAll('.view-container').forEach(v => v.classList.add('hidden'));
+            document.querySelectorAll('.nav-item').forEach(n => {
+                n.classList.remove('bg-indigo-50', 'text-indigo-600');
+                n.classList.add('text-slate-600');
+            });
+
+            const targetView = document.getElementById(`view-${viewId}`);
+            if (targetView) targetView.classList.remove('hidden');
+
+            const activeNav = document.querySelector(`[data-nav="${viewId}"]`);
+            if (activeNav) {
+                activeNav.classList.remove('text-slate-600');
+                activeNav.classList.add('bg-indigo-50', 'text-indigo-600');
+            }
+
+            // Refresh specific view data
+            if(viewId === 'dashboard') renderDashboard();
+            if(viewId === 'carnets') renderCarnetsTable();
+            if(viewId === 'balance') renderBalance();
+            if(viewId === 'alertes') renderAlertes();
+            if(viewId === 'new-retour') initRetourForm();
+            if(viewId === 'statistiques') renderCharts();
+            if(viewId === 'historique') renderHistorique();
+            if(viewId === 'utilisateurs') renderUsers();
+            if(viewId === 'parametres') renderSettings();
+            if(viewId === 'recherche') initRecherche();
+        }
+
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            sidebar.classList.toggle('-translate-x-full');
+        }
+
+        // --- CORE CALCULATIONS & HELPERS ---
+        function getRetourStats(opId) {
+            const retours = appData.retours.filter(r => r.opId === opId);
+            const totalRetourne = retours.reduce((acc, r) => acc + r.quantite, 0);
+            const dernierRetour = retours.length > 0 ? retours[retours.length - 1].date : '-';
+            return { totalRetourne, dernierRetour };
+        }
+
+        function calculateOpStatus(retrait, totalRetourne) {
+            const solde = retrait.quantite - totalRetourne;
+            if (solde === 0) return 'RETOURNÉ';
+            
+            // Check alert (>30 days and solde > 0)
+            const retraitDate = new Date(retrait.date);
+            const today = new Date();
+            const diffTime = Math.abs(today - retraitDate);
+            const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+
+            if (solde > 0 && diffDays >= 30) return 'EN ALERTE';
+            if (totalRetourne > 0 && solde > 0) return 'PARTIELLEMENT RETOURNÉ';
+            return 'NON RETOURNÉ';
+        }
+
+        function populateSelects() {
+            // Circonscriptions
+            const circoSelects = [document.getElementById('retrait-circonscription'), document.getElementById('filter-circo'), document.getElementById('search-circo')];
+            circoSelects.forEach(sel => {
+                if(!sel) return;
+                const currentVal = sel.value;
+                sel.innerHTML = sel.id === 'filter-circo' || sel.id === 'search-circo' ? '<option value="">Toutes les circonscriptions</option>' : '';
+                appData.circonscriptions.forEach(c => {
+                    sel.innerHTML += `<option value="${c}">${c}</option>`;
+                });
+                sel.value = currentVal;
+            });
+
+            // Libelles
+            const libelleSelects = [document.getElementById('retrait-libelle'), document.getElementById('search-libelle')];
+            libelleSelects.forEach(sel => {
+                if(!sel) return;
+                const currentVal = sel.value;
+                sel.innerHTML = sel.id === 'search-libelle' ? '<option value="">Tous les libellés</option>' : '';
+                appData.libelles.forEach(l => {
+                    sel.innerHTML += `<option value="${l}">${l}</option>`;
+                });
+                sel.value = currentVal;
+            });
+
+            // Personnes
+            const personneSelects = [document.getElementById('retrait-personne'), document.getElementById('retour-personne')];
+            personneSelects.forEach(sel => {
+                if(!sel) return;
+                const currentVal = sel.value;
+                sel.innerHTML = '';
+                appData.personnes.forEach(p => {
+                    sel.innerHTML += `<option value="${p.nom}">${p.nom} (${p.tel})</option>`;
+                });
+                sel.value = currentVal;
+            });
+        }
+
+        // --- DASHBOARD ---
+        function renderDashboard() {
+            let totalRetire = 0;
+            let totalRetourneGlobal = 0;
+            let alertCount = 0;
+
+            appData.retraits.forEach(ret => {
+                totalRetire += ret.quantite;
+                const { totalRetourne } = getRetourStats(ret.id);
+                totalRetourneGlobal += totalRetourne;
+                const statut = calculateOpStatus(ret, totalRetourne);
+                if (statut === 'EN ALERTE') alertCount++;
+            });
+
+            const soldeGlobal = totalRetire - totalRetourneGlobal;
+
+            document.getElementById('stat-total-retire').innerText = totalRetire;
+            document.getElementById('stat-total-retourne').innerText = totalRetourneGlobal;
+            document.getElementById('stat-solde').innerText = soldeGlobal;
+            document.getElementById('stat-alertes').innerText = alertCount;
+            document.getElementById('stat-circonscriptions').innerText = appData.circonscriptions.length;
+            document.getElementById('alert-badge').innerText = alertCount;
+
+            const taux = totalRetire > 0 ? Math.round((totalRetourneGlobal / totalRetire) * 100) : 0;
+            document.getElementById('dashboard-taux-text').innerText = taux + '%';
+
+            // Recent table
+            const tbody = document.getElementById('dashboard-recent-table');
+            tbody.innerHTML = '';
+            const recent = [...appData.retraits].reverse().slice(0, 5);
+            recent.forEach(ret => {
+                const { totalRetourne } = getRetourStats(ret.id);
+                const solde = ret.quantite - totalRetourne;
+                const statut = calculateOpStatus(ret, totalRetourne);
+                
+                let badgeClass = 'bg-slate-100 text-slate-700';
+                if(statut === 'RETOURNÉ') badgeClass = 'bg-emerald-100 text-emerald-700';
+                if(statut === 'PARTIELLEMENT RETOURNÉ') badgeClass = 'bg-cyan-100 text-cyan-700';
+                if(statut === 'EN ALERTE') badgeClass = 'bg-amber-100 text-amber-700';
+
+                tbody.innerHTML += `
+                    <tr class="hover:bg-slate-50">
+                        <td class="p-3 font-bold text-indigo-600">${ret.numOp}</td>
+                        <td class="p-3">${ret.date}</td>
+                        <td class="p-3 font-semibold">${ret.personne}</td>
+                        <td class="p-3">${ret.circonscription}</td>
+                        <td class="p-3 font-medium">${ret.quantite} / <span class="text-emerald-600">${totalRetourne}</span></td>
+                        <td class="p-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${badgeClass}">${statut}</span></td>
+                    </tr>
+                `;
+            });
+
+            renderDonutChart(totalRetourneGlobal, soldeGlobal);
+        }
+
+        let donutChartInstance = null;
+        function renderDonutChart(retourne, restant) {
+            const ctx = document.getElementById('dashboard-donut-chart').getContext('2d');
+            if(donutChartInstance) donutChartInstance.destroy();
+            donutChartInstance = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Retournés', 'Restants'],
+                    datasets: [{
+                        data: [retourne, restant],
+                        backgroundColor: ['#10b981', '#4f46e5'],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    cutout: '75%'
+                }
+            });
+        }
+
+        // --- NOUVEAU RETRAIT ---
+        function submitRetrait(e) {
+            e.preventDefault();
+            if(appData.currentUser.role !== 'ADMIN') {
+                alert("Action interdite : Seul l'administrateur peut enregistrer un retrait.");
+                return;
+            }
+
+            const newRetrait = {
+                id: appData.retraits.length + 1,
+                numOp: document.getElementById('retrait-num').value,
+                date: document.getElementById('retrait-date').value,
+                quantite: parseInt(document.getElementById('retrait-quantite').value),
+                libelle: document.getElementById('retrait-libelle').value,
+                circonscription: document.getElementById('retrait-circonscription').value,
+                personne: document.getElementById('retrait-personne').value,
+                tel: appData.personnes.find(p => p.nom === document.getElementById('retrait-personne').value)?.tel || '-',
+                observation: document.getElementById('retrait-observation').value,
+                utilisateur: appData.currentUser.name
+            };
+
+            appData.retraits.push(newRetrait);
+            
+            // Log history
+            appData.historique.push({
+                id: appData.historique.length + 1,
+                utilisateur: appData.currentUser.name,
+                action: 'Retrait enregistré',
+                date: new Date().toLocaleDateString(),
+                heure: new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}),
+                op: newRetrait.numOp
+            });
+
+            saveToStorage();
+            alert("Le retrait de carnet a été enregistré avec succès.");
+            document.getElementById('retrait-num').value = generateOpNum();
+            document.getElementById('retrait-quantite').value = '';
+            document.getElementById('retrait-observation').value = '';
+            switchView('dashboard');
+        }
+
+        // --- NOUVEAU RETOUR & DYNAMIC SELECTS ---
+        function initRetourForm() {
+            const selectOp = document.getElementById('retour-operation-select');
+            selectOp.innerHTML = '<option value="">-- Choisir une opération avec solde positif --</option>';
+
+            appData.retraits.forEach(ret => {
+                const { totalRetourne } = getRetourStats(ret.id);
+                const solde = ret.quantite - totalRetourne;
+                if(solde > 0) {
+                    selectOp.innerHTML += `<option value="${ret.id}">${ret.numOp} - ${ret.personne} (${ret.circonscription}) [Solde: ${solde}]</option>`;
+                }
+            });
+
+            document.getElementById('retour-summary-box').classList.add('hidden');
+            document.getElementById('bilan-instantane').classList.add('hidden');
+        }
+
+        let selectedRetraitForRetour = null;
+
+        function onSelectRetourOperation() {
+            const opId = parseInt(document.getElementById('retour-operation-select').value);
+            const summaryBox = document.getElementById('retour-summary-box');
+            const bilanBox = document.getElementById('bilan-instantane');
+            const qtySelect = document.getElementById('retour-quantite-select');
+
+            if(!opId) {
+                summaryBox.classList.add('hidden');
+                bilanBox.classList.add('hidden');
+                selectedRetraitForRetour = null;
+                return;
+            }
+
+            selectedRetraitForRetour = appData.retraits.find(r => r.id === opId);
+            const { totalRetourne } = getRetourStats(opId);
+            const solde = selectedRetraitForRetour.quantite - totalRetourne;
+
+            document.getElementById('sum-date').innerText = selectedRetraitForRetour.date;
+            document.getElementById('sum-lib-circo').innerText = `${selectedRetraitForRetour.libelle} / ${selectedRetraitForRetour.circonscription}`;
+            document.getElementById('sum-personne').innerText = selectedRetraitForRetour.personne;
+            document.getElementById('sum-solde').innerText = solde + ' carnets';
+            summaryBox.classList.remove('hidden');
+
+            // Populate dynamic dropdown for returned quantity (1 to solde)
+            qtySelect.innerHTML = '<option value="">-- Choisir la quantité --</option>';
+            for(let i = 1; i <= solde; i++) {
+                qtySelect.innerHTML += `<option value="${i}">${i} carnet${i > 1 ? 's' : ''}</option>`;
+            }
+
+            bilanBox.classList.remove('hidden');
+            updateBilanInstantane(0);
+        }
+
+        function onRetourQuantiteChange() {
+            const qty = parseInt(document.getElementById('retour-quantite-select').value) || 0;
+            updateBilanInstantane(qty);
+        }
+
+        function updateBilanInstantane(nouveauRetour) {
+            if(!selectedRetraitForRetour) return;
+            const { totalRetourne } = getRetourStats(selectedRetraitForRetour.id);
+            const totalRetires = selectedRetraitForRetour.quantite;
+            const totalFinalRetourne = totalRetourne + nouveauRetour;
+            const soldeRestant = totalRetires - totalFinalRetourne;
+
+            document.getElementById('bilan-retires').innerText = totalRetires;
+            document.getElementById('bilan-deja').innerText = totalRetourne;
+            document.getElementById('bilan-nouveau').innerText = nouveauRetour;
+            document.getElementById('bilan-total').innerText = totalFinalRetourne;
+            document.getElementById('bilan-solde').innerText = soldeRestant;
+        }
+
+        function submitRetour(e) {
+            e.preventDefault();
+            if(appData.currentUser.role !== 'ADMIN') {
+                alert("Action interdite : Seul l'administrateur peut enregistrer un retour.");
+                return;
+            }
+
+            const opId = parseInt(document.getElementById('retour-operation-select').value);
+            const qte = parseInt(document.getElementById('retour-quantite-select').value);
+            const retrait = appData.retraits.find(r => r.id === opId);
+            const { totalRetourne } = getRetourStats(opId);
+            const soldeDispo = retrait.quantite - totalRetourne;
+
+            if (qte > soldeDispo) {
+                alert(`⚠️ Opération impossible : le nombre de carnets retournés dépasse le solde disponible de ${soldeDispo} carnets.`);
+                return;
+            }
+
+            const newRetour = {
+                id: appData.retours.length + 1,
+                numRetour: `RET-2026-${String(appData.retours.length + 1).padStart(3, '0')}`,
+                opId: opId,
+                date: document.getElementById('retour-date').value,
+                quantite: qte,
+                personne: document.getElementById('retour-personne').value,
+                observation: document.getElementById('retour-observation').value,
+                utilisateur: appData.currentUser.name
+            };
+
+            appData.retours.push(newRetour);
+
+            appData.historique.push({
+                id: appData.historique.length + 1,
+                utilisateur: appData.currentUser.name,
+                action: 'Retour enregistré',
+                date: new Date().toLocaleDateString(),
+                heure: new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}),
+                op: `${retrait.numOp} (${qte} carnets)`
+            });
+
+            saveToStorage();
+            alert("Le retour de carnet a été enregistré avec succès.");
+            switchView('dashboard');
+        }
+
+        // --- TOUS LES CARNETS ---
+        function renderCarnetsTable() {
+            const tbody = document.getElementById('carnets-table-body');
+            tbody.innerHTML = '';
+
+            const keyword = document.getElementById('filter-search').value.toLowerCase();
+            const circoFilter = document.getElementById('filter-circo').value;
+            const statutFilter = document.getElementById('filter-statut').value;
+
+            appData.retraits.forEach(ret => {
+                const { totalRetourne, dernierRetour } = getRetourStats(ret.id);
+                const solde = ret.quantite - totalRetourne;
+                const statut = calculateOpStatus(ret, totalRetourne);
+
+                // Filters
+                if(circoFilter && ret.circonscription !== circoFilter) return;
+                if(statutFilter && statut !== statutFilter) return;
+                if(keyword && !ret.numOp.toLowerCase().includes(keyword) && !ret.personne.toLowerCase().includes(keyword) && !ret.libelle.toLowerCase().includes(keyword)) return;
+
+                let badgeClass = 'bg-slate-100 text-slate-700';
+                if(statut === 'RETOURNÉ') badgeClass = 'bg-emerald-100 text-emerald-700';
+                if(statut === 'PARTIELLEMENT RETOURNÉ') badgeClass = 'bg-cyan-100 text-cyan-700';
+                if(statut === 'EN ALERTE') badgeClass = 'bg-amber-100 text-amber-700';
+
+                tbody.innerHTML += `
+                    <tr class="hover:bg-slate-50">
+                        <td class="p-3 font-bold text-indigo-600">${ret.numOp}</td>
+                        <td class="p-3">${ret.date}</td>
+                        <td class="p-3">${ret.libelle}</td>
+                        <td class="p-3">${ret.circonscription}</td>
+                        <td class="p-3 font-semibold">${ret.personne}</td>
+                        <td class="p-3 text-center font-bold">${ret.quantite}</td>
+                        <td class="p-3 text-center text-emerald-600 font-bold">${totalRetourne}</td>
+                        <td class="p-3 text-center text-cyan-600 font-extrabold">${solde}</td>
+                        <td class="p-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${badgeClass}">${statut}</span></td>
+                        <td class="p-3 text-right space-x-1">
+                            <button onclick="viewOpDetails(${ret.id})" class="p-1.5 text-slate-500 hover:text-indigo-600" title="Voir"><i class="fa-solid fa-eye"></i></button>
+                            ${appData.currentUser.role === 'ADMIN' ? `<button onclick="deleteRetrait(${ret.id})" class="p-1.5 text-slate-400 hover:text-red-600" title="Supprimer"><i class="fa-solid fa-trash"></i></button>` : ''}
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+
+        function resetFilters() {
+            document.getElementById('filter-search').value = '';
+            document.getElementById('filter-circo').value = '';
+            document.getElementById('filter-statut').value = '';
+            renderCarnetsTable();
+        }
+
+        function deleteRetrait(id) {
+            if(confirm("Voulez-vous vraiment supprimer cette opération de retrait ainsi que ses retours associés ?")) {
+                appData.retraits = appData.retraits.filter(r => r.id !== id);
+                appData.retours = appData.retours.filter(r => r.opId !== id);
+                saveToStorage();
+                renderCarnetsTable();
+                alert("Opération supprimée avec succès.");
+            }
+        }
+
+        function viewOpDetails(id) {
+            const ret = appData.retraits.find(r => r.id === id);
+            const retours = appData.retours.filter(r => r.opId === id);
+            const { totalRetourne } = getRetourStats(id);
+            const solde = ret.quantite - totalRetourne;
+            const statut = calculateOpStatus(ret, totalRetourne);
+
+            let retoursHtml = retours.length > 0 ? retours.map(r => `<div class="bg-slate-50 p-2 rounded-lg mb-1">Date: ${r.date} | Quantité: ${r.quantite} | Par: ${r.personne}</div>`).join('') : '<p class="text-slate-400">Aucun retour enregistré</p>';
+
+            document.getElementById('modal-content').innerHTML = `
+                <div class="space-y-2">
+                    <p><strong>N° Opération :</strong> <span class="text-indigo-600 font-bold">${ret.numOp}</span></p>
+                    <p><strong>Date du retrait :</strong> ${ret.date}</p>
+                    <p><strong>Circonscription :</strong> ${ret.circonscription}</p>
+                    <p><strong>Libellé :</strong> ${ret.libelle}</p>
+                    <p><strong>Personne :</strong> ${ret.personne} (${ret.tel})</p>
+                    <p><strong>Quantité retirée :</strong> ${ret.quantite}</p>
+                    <p><strong>Total retourné :</strong> ${totalRetourne}</p>
+                    <p><strong>Solde restant :</strong> ${solde}</p>
+                    <p><strong>Statut :</strong> <span class="font-bold">${statut}</span></p>
+                    <p><strong>Observation :</strong> ${ret.observation || 'Aucune'}</p>
+                    <div class="pt-2 border-t border-slate-100">
+                        <strong class="block mb-1">Historique des retours pour cette opération :</strong>
+                        ${retoursHtml}
+                    </div>
+                </div>
+            `;
+            document.getElementById('modal-details').classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('modal-details').classList.add('hidden');
+        }
+
+        // --- BALANCE ---
+        function renderBalance() {
+            let totRet = 0, totRetou = 0;
+            appData.retraits.forEach(r => {
+                totRet += r.quantite;
+                const { totalRetourne } = getRetourStats(r.id);
+                totRetou += totalRetourne;
+            });
+            const totRest = totRet - totRetou;
+            const taux = totRet > 0 ? Math.round((totRetou / totRet) * 100) : 0;
+
+            document.getElementById('balance-tot-retire').innerText = totRet;
+            document.getElementById('balance-tot-retourne').innerText = totRetou;
+            document.getElementById('balance-tot-restant').innerText = totRest;
+            document.getElementById('balance-taux').innerText = taux + '%';
+
+            // Balance Circonscription
+            const circoBody = document.getElementById('balance-circo-body');
+            circoBody.innerHTML = '';
+            let cRet = 0, cRetou = 0;
+            appData.circonscriptions.forEach(circo => {
+                let rCount = 0, roCount = 0;
+                appData.retraits.filter(r => r.circonscription === circo).forEach(r => {
+                    rCount += r.quantite;
+                    roCount += getRetourStats(r.id).totalRetourne;
+                });
+                cRet += rCount; cRetou += roCount;
+                circoBody.innerHTML += `
+                    <tr class="hover:bg-slate-50">
+                        <td class="p-3 font-semibold">${circo}</td>
+                        <td class="p-3 text-center">${rCount}</td>
+                        <td class="p-3 text-center text-emerald-600 font-semibold">${roCount}</td>
+                        <td class="p-3 text-center text-indigo-600 font-bold">${rCount - roCount}</td>
+                    </tr>
+                `;
+            });
+            circoBody.innerHTML += `
+                <tr class="bg-slate-50 font-bold">
+                    <td class="p-3">TOTAL</td>
+                    <td class="p-3 text-center">${cRet}</td>
+                    <td class="p-3 text-center text-emerald-600">${cRetou}</td>
+                    <td class="p-3 text-center text-indigo-600">${cRet - cRetou}</td>
+                </tr>
+            `;
+
+            // Balance Libellé
+            const libBody = document.getElementById('balance-libelle-body');
+            libBody.innerHTML = '';
+            appData.libelles.forEach(lib => {
+                let rCount = 0, roCount = 0;
+                appData.retraits.filter(r => r.libelle === lib).forEach(r => {
+                    rCount += r.quantite;
+                    roCount += getRetourStats(r.id).totalRetourne;
+                });
+                libBody.innerHTML += `
+                    <tr class="hover:bg-slate-50">
+                        <td class="p-3 font-semibold">${lib}</td>
+                        <td class="p-3 text-center">${rCount}</td>
+                        <td class="p-3 text-center text-emerald-600 font-semibold">${roCount}</td>
+                        <td class="p-3 text-center text-indigo-600 font-bold">${rCount - roCount}</td>
+                    </tr>
+                `;
+            });
+
+            // Balance Personne
+            const persBody = document.getElementById('balance-personne-body');
+            persBody.innerHTML = '';
+            appData.personnes.forEach(p => {
+                let rCount = 0, roCount = 0;
+                appData.retraits.filter(r => r.personne === p.nom).forEach(r => {
+                    rCount += r.quantite;
+                    roCount += getRetourStats(r.id).totalRetourne;
+                });
+                if(rCount > 0) {
+                    persBody.innerHTML += `
+                        <tr class="hover:bg-slate-50">
+                            <td class="p-3 font-semibold">${p.nom}</td>
+                            <td class="p-3 text-center">${rCount}</td>
+                            <td class="p-3 text-center text-emerald-600 font-semibold">${roCount}</td>
+                            <td class="p-3 text-center text-indigo-600 font-bold">${rCount - roCount}</td>
+                        </tr>
+                    `;
+                }
+            });
+        }
+
+        // --- ALERTES ---
+        function renderAlertes() {
+            const tbody = document.getElementById('alertes-table-body');
+            tbody.innerHTML = '';
+            let count = 0;
+
+            const today = new Date();
+
+            appData.retraits.forEach(ret => {
+                const { totalRetourne } = getRetourStats(ret.id);
+                const solde = ret.quantite - totalRetourne;
+                const retraitDate = new Date(ret.date);
+                const diffTime = Math.abs(today - retraitDate);
+                const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+
+                if (solde > 0 && diffDays >= 30) {
+                    count++;
+                    tbody.innerHTML += `
+                        <tr class="hover:bg-amber-50/50">
+                            <td class="p-3 font-bold text-indigo-600">${ret.numOp}</td>
+                            <td class="p-3 font-semibold">${ret.personne}</td>
+                            <td class="p-3">${ret.circonscription}</td>
+                            <td class="p-3">${ret.libelle}</td>
+                            <td class="p-3">${ret.date}</td>
+                            <td class="p-3 text-center font-bold">${ret.quantite}</td>
+                            <td class="p-3 text-center text-emerald-600 font-bold">${totalRetourne}</td>
+                            <td class="p-3 text-center text-amber-600 font-extrabold">${solde}</td>
+                            <td class="p-3 text-center font-bold text-red-600">${diffDays} jours</td>
+                            <td class="p-3 text-right">
+                                <button onclick="switchView('new-retour')" class="px-2.5 py-1 bg-indigo-600 text-white rounded-lg text-[10px] font-semibold hover:bg-indigo-700">Régulariser</button>
+                            </td>
+                        </tr>
+                    `;
+                }
+            });
+
+            if(count === 0) {
+                tbody.innerHTML = `<tr><td colspan="10" class="p-6 text-center text-slate-400">Aucune alerte de retard en cours. Tous les carnets sont à jour.</td></tr>`;
+            }
+            document.getElementById('alert-badge').innerText = count;
+            document.getElementById('synth-alert-count').innerText = count;
+        }
+
+        // --- RECHERCHE ---
+        function initRecherche() {
+            const circoSel = document.getElementById('search-circo');
+            circoSel.innerHTML = '<option value="">Toutes</option>';
+            appData.circonscriptions.forEach(c => circoSel.innerHTML += `<option value="${c}">${c}</option>`);
+
+            const libSel = document.getElementById('search-libelle');
+            libSel.innerHTML = '<option value="">Tous</option>';
+            appData.libelles.forEach(l => libSel.innerHTML += `<option value="${l}">${l}</option>`);
+
+            executeAdvancedSearch();
+        }
+
+        function executeAdvancedSearch() {
+            const keyword = document.getElementById('search-keyword').value.toLowerCase();
+            const circo = document.getElementById('search-circo').value;
+            const libelle = document.getElementById('search-libelle').value;
+            const tbody = document.getElementById('search-results-body');
+            tbody.innerHTML = '';
+
+            appData.retraits.forEach(ret => {
+                const { totalRetourne } = getRetourStats(ret.id);
+                const solde = ret.quantite - totalRetourne;
+                const statut = calculateOpStatus(ret, totalRetourne);
+
+                if(circo && ret.circonscription !== circo) return;
+                if(libelle && ret.libelle !== libelle) return;
+                if(keyword && !ret.numOp.toLowerCase().includes(keyword) && !ret.personne.toLowerCase().includes(keyword)) return;
+
+                tbody.innerHTML += `
+                    <tr class="hover:bg-slate-50">
+                        <td class="p-3 font-bold text-indigo-600">${ret.numOp}</td>
+                        <td class="p-3">${ret.date}</td>
+                        <td class="p-3">${ret.libelle}</td>
+                        <td class="p-3">${ret.circonscription}</td>
+                        <td class="p-3 font-semibold">${ret.personne}</td>
+                        <td class="p-3 text-center font-bold">${ret.quantite}</td>
+                        <td class="p-3 text-center text-emerald-600">${totalRetourne}</td>
+                        <td class="p-3 text-center font-bold text-indigo-600">${solde}</td>
+                        <td class="p-3 font-semibold text-slate-700">${statut}</td>
+                    </tr>
+                `;
+            });
+        }
+
+        // --- STATISTIQUES & GRAPHIQUES ---
+        let chartsInstance = {};
+        function renderCharts() {
+            // 1. Solde par Circonscription
+            const ctxCirco = document.getElementById('chart-circo').getContext('2d');
+            if(chartsInstance.circo) chartsInstance.circo.destroy();
+            
+            const circoLabels = appData.circonscriptions;
+            const circoData = circoLabels.map(circo => {
+                let r = 0, ro = 0;
+                appData.retraits.filter(item => item.circonscription === circo).forEach(item => {
+                    r += item.quantite;
+                    ro += getRetourStats(item.id).totalRetourne;
+                });
+                return r - ro;
+            });
+
+            chartsInstance.circo = new Chart(ctxCirco, {
+                type: 'bar',
+                data: {
+                    labels: circoLabels,
+                    datasets: [{ label: 'Solde Restant', data: circoData, backgroundColor: '#4f46e5', borderRadius: 8 }]
+                },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+            });
+
+            // 2. Répartition par Libellé
+            const ctxLibelle = document.getElementById('chart-libelle').getContext('2d');
+            if(chartsInstance.libelle) chartsInstance.libelle.destroy();
+            
+            const libLabels = appData.libelles;
+            const libData = libLabels.map(lib => {
+                return appData.retraits.filter(item => item.libelle === lib).reduce((acc, i) => acc + i.quantite, 0);
+            });
+
+            chartsInstance.libelle = new Chart(ctxLibelle, {
+                type: 'pie',
+                data: {
+                    labels: libLabels,
+                    datasets: [{ data: libData, backgroundColor: ['#4f46e5', '#06b6d4', '#10b981', '#f59e0b'] }]
+                },
+                options: { responsive: true, maintainAspectRatio: false }
+            });
+
+            // 3. Retraits vs Retours Mensuels
+            const ctxMensuel = document.getElementById('chart-mensuel').getContext('2d');
+            if(chartsInstance.mensuel) chartsInstance.mensuel.destroy();
+            
+            chartsInstance.mensuel = new Chart(ctxMensuel, {
+                type: 'line',
+                data: {
+                    labels: ['Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Juin', 'Juil', 'Août', 'Sep', 'Oct', 'Nov', 'Déc'],
+                    datasets: [
+                        { label: 'Retraits', data: [5, 10, 8, 15, 12, 20, 35, 25, 0, 0, 0, 0], borderColor: '#4f46e5', tension: 0.3 },
+                        { label: 'Retournés', data: [4, 8, 7, 12, 10, 18, 28, 20, 0, 0, 0, 0], borderColor: '#10b981', tension: 0.3 }
+                    ]
+                },
+                options: { responsive: true, maintainAspectRatio: false }
+            });
+
+            // 4. Solde par Personne
+            const ctxPers = document.getElementById('chart-personne').getContext('2d');
+            if(chartsInstance.pers) chartsInstance.pers.destroy();
+
+            const persLabels = appData.personnes.map(p => p.nom);
+            const persData = persLabels.map(nom => {
+                let r = 0, ro = 0;
+                appData.retraits.filter(item => item.personne === nom).forEach(item => {
+                    r += item.quantite;
+                    ro += getRetourStats(item.id).totalRetourne;
+                });
+                return r - ro;
+            });
+
+            chartsInstance.pers = new Chart(ctxPers, {
+                type: 'bar',
+                data: {
+                    labels: persLabels,
+                    datasets: [{ label: 'Solde en cours', data: persData, backgroundColor: '#06b6d4', borderRadius: 8 }]
+                },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+            });
+        }
+
+        // --- HISTORIQUE ---
+        function renderHistorique() {
+            const tbody = document.getElementById('historique-table-body');
+            tbody.innerHTML = '';
+            [...appData.historique].reverse().forEach(h => {
+                tbody.innerHTML += `
+                    <tr class="hover:bg-slate-50">
+                        <td class="p-3 font-semibold text-slate-800">${h.utilisateur}</td>
+                        <td class="p-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700">${h.action}</span></td>
+                        <td class="p-3">${h.date}</td>
+                        <td class="p-3">${h.heure}</td>
+                        <td class="p-3 font-bold text-indigo-600">${h.op}</td>
+                    </tr>
+                `;
+            });
+        }
+
+        // --- IMPRESSION & EXPORTS ---
+        function printDocument(type) {
+            window.print();
+        }
+
+        function exportExcel() {
+            const worksheet = XLSX.utils.json_to_sheet(appData.retraits);
+            const workbook = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(workbook, worksheet, "Retraits SNCF");
+            XLSX.writeFile(workbook, "SNCF_Cadastre_Carnets.xlsx");
+        }
+
+        function exportPDF() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            doc.text("SNCF - Service de Numérisation du Cadastre Foncier", 14, 20);
+            doc.text("Rapport Officiel des Carnets", 14, 28);
+            
+            const tableData = appData.retraits.map(r => [r.numOp, r.date, r.libelle, r.circonscription, r.personne, r.quantite]);
+            doc.autoTable({
+                head: [['N° Op.', 'Date', 'Libellé', 'Circonscription', 'Personne', 'Quantité']],
+                body: tableData,
+                startY: 35
+            });
+            doc.save("SNCF_Cadastre_Rapport.pdf");
+        }
+
+        // --- GESTION UTILISATEURS & PARAMÈTRES ---
+        function renderUsers() {
+            const tbody = document.getElementById('users-table-body');
+            tbody.innerHTML = '';
+            appData.users.forEach(u => {
+                tbody.innerHTML += `
+                    <tr class="hover:bg-slate-50">
+                        <td class="p-3 font-semibold">${u.name}</td>
+                        <td class="p-3">${u.email}</td>
+                        <td class="p-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${u.role === 'ADMIN' ? 'bg-indigo-100 text-indigo-700' : 'bg-slate-100 text-slate-700'}">${u.role}</span></td>
+                        <td class="p-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700">${u.statut}</span></td>
+                        <td class="p-3 text-right">
+                            ${u.id !== 1 ? `<button onclick="deleteUser(${u.id})" class="text-red-600 hover:text-red-800"><i class="fa-solid fa-trash"></i></button>` : '<span>Système</span>'}
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+
+        function promptAddUser() {
+            const name = prompt("Nom complet de l'utilisateur :");
+            if(!name) return;
+            const email = prompt("Adresse e-mail :");
+            if(!email) return;
+            const pwd = prompt("Mot de passe temporaire :");
+            if(!pwd) return;
+            const role = prompt("Rôle (ADMIN ou USER) :", "USER");
+
+            appData.users.push({
+                id: appData.users.length + 1,
+                name, email, password: pwd, role: role.toUpperCase() === 'ADMIN' ? 'ADMIN' : 'USER', statut: 'Actif', date: new Date().toLocaleDateString()
+            });
+            saveToStorage();
+            renderUsers();
+            alert("Utilisateur ajouté avec succès.");
+        }
+
+        function deleteUser(id) {
+            if(confirm("Supprimer cet utilisateur ?")) {
+                appData.users = appData.users.filter(u => u.id !== id);
+                saveToStorage();
+                renderUsers();
+            }
+        }
+
+        function renderSettings() {
+            document.getElementById('settings-circo-list').innerHTML = appData.circonscriptions.map(c => `<span class="px-3 py-1 bg-indigo-50 text-indigo-700 rounded-xl text-xs font-semibold">${c}</span>`).join('');
+            document.getElementById('settings-libelle-list').innerHTML = appData.libelles.map(l => `<span class="px-3 py-1 bg-cyan-50 text-cyan-700 rounded-xl text-xs font-semibold">${l}</span>`).join('');
+            document.getElementById('settings-personne-list').innerHTML = appData.personnes.map(p => `<span class="px-3 py-1 bg-emerald-50 text-emerald-700 rounded-xl text-xs font-semibold">${p.nom} (${p.tel})</span>`).join('');
+        }
+
+        function promptAddCirconscription() {
+            const c = prompt("Nom de la nouvelle circonscription :");
+            if(c && !appData.circonscriptions.includes(c)) {
+                appData.circonscriptions.push(c);
+                saveToStorage();
+                populateSelects();
+                renderSettings();
+            }
+        }
+
+        function promptAddLibelle() {
+            const l = prompt("Nom du nouveau libellé :");
+            if(l && !appData.libelles.includes(l)) {
+                appData.libelles.push(l);
+                saveToStorage();
+                populateSelects();
+                renderSettings();
+            }
+        }
+
+        function promptAddPersonne() {
+            const nom = prompt("Nom de la personne :");
+            if(!nom) return;
+            const tel = prompt("Numéro de téléphone :", "+243 ");
+            appData.personnes.push({ nom, tel: tel || '-' });
+            saveToStorage();
+            populateSelects();
+            renderSettings();
+        }
+
+        function refreshAllViews() {
+            renderDashboard();
+            populateSelects();
+        }
+    </script>
+</body>
+</html>
