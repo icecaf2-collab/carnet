@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pointage des présences</title>
+<style>
+:root{--bg:#f5f6f8;--card:#fff;--tx:#1b2230;--mu:#667085;--bd:#dfe3ea;--ac:#1f5fbf;--ac2:#e8f0fc;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12161d;--card:#1b212b;--tx:#e8ecf2;--mu:#9aa4b5;--bd:#2c3442;--ac:#6ea2f0;--ac2:#22324b}}
+:root[data-theme="dark"]{--bg:#12161d;--card:#1b212b;--tx:#e8ecf2;--mu:#9aa4b5;--bd:#2c3442;--ac:#6ea2f0;--ac2:#22324b}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{background:var(--card);border-bottom:1px solid var(--bd);padding:10px 16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+h1{font-size:17px;margin:0}h2{font-size:16px;margin:0 0 10px}
+nav{display:flex;gap:4px;flex-wrap:wrap;padding:8px 16px;background:var(--card);border-bottom:1px solid var(--bd)}
+nav button{border:0;background:none;color:var(--mu);padding:8px 12px;border-radius:8px;font:inherit;cursor:pointer}
+nav button.on{background:var(--ac2);color:var(--ac);font-weight:600}
+main{max-width:1150px;margin:0 auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;margin-bottom:14px}
+.grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
+.stat{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px}.stat b{display:block;font-size:24px}.stat span{color:var(--mu);font-size:13px}
+input,select,textarea,button.b{font:inherit;color:var(--tx);background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:8px 10px}
+button.b{background:var(--ac);color:#fff;border-color:var(--ac);cursor:pointer}button.b.g{background:var(--bg);color:var(--tx);border-color:var(--bd)}button.b.r{background:#c0392b;border-color:#c0392b}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin-bottom:10px}.row label{display:flex;flex-direction:column;font-size:12px;color:var(--mu);gap:3px}
+.sc{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:13.5px}th,td{padding:6px 8px;border-bottom:1px solid var(--bd);text-align:left;white-space:nowrap}th{color:var(--mu);font-weight:600}
+td.n,th.n{text-align:center}
+.tag{display:inline-block;min-width:28px;text-align:center;padding:1px 7px;border-radius:6px;color:#fff;font-size:12px;font-weight:600}
+.msg{padding:8px 12px;border-radius:8px;margin:8px 0;background:var(--ac2)}.msg.er{background:#f8d7d3;color:#7a1d12}
+.bar{display:flex;align-items:center;gap:8px;margin:5px 0;font-size:13px}.bar i{display:block;height:14px;border-radius:4px;background:var(--ac)}.bar span:first-child{width:110px;flex:none;overflow:hidden;text-overflow:ellipsis}
+.pf{display:flex;gap:12px;align-items:center}.ph{width:56px;height:56px;border-radius:50%;background:var(--ac2);color:var(--ac);display:grid;place-items:center;font-weight:700;font-size:20px;flex:none}
+a.l{color:var(--ac);cursor:pointer;text-decoration:underline}
+textarea{width:100%;min-height:120px;font-family:ui-monospace,monospace;font-size:12px}
+@media print{header,nav,.np{display:none!important}body{background:#fff;color:#000}.card{border:0}}
+</style>
+</head>
+<body>
+<header><h1 id="ti">Pointage des présences</h1>
+<div class="row np" style="margin:0"><label>Profil<select id="role"><option value="admin">Administrateur</option><option value="pointeur">Agent de pointage</option><option value="rh">Responsable RH</option></select></label></div></header>
+<nav id="nav"></nav>
+<main id="v"></main>
+<script>
+(function(){
+const TABS=[["dash","Tableau de bord"],["point","Pointage"],["agents","Agents"],["suivi","Suivi et rapports"],["param","Paramètres"]];
+const KEY="pointage_v1";
+const MOIS=["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"];
+let S=null;
+function seed(){return{
+ settings:{inst:"Nom de l’institution",start:"08:00",end:"16:00",work:[1,2,3,4,5],hol:["2026-12-25","2027-01-01"]},
+ codes:[["P","Présent","#2e9e5b",1],["AN","Absence non justifiée","#c0392b",0],["AJ","Absence justifiée","#e08a1e",0],["M","Malade","#8e5bd0",0],["C","Congé annuel","#2a8fbd",0],["R","Retard","#d4a017",1],["DP","Déplacement professionnel","#1f5fbf",0],["F","Permission","#7a8a99",0],["RE","Repos réglementaire","#5d6d7e",0],["FO","Formation professionnelle","#16a085",0]].map(c=>({c:c[0],l:c[1],col:c[2],pres:!!c[3]})),
+ agents:[["AG001","Mukendi Kasongo","Paul","M","Chef de bureau","Administration"],["AG002","Kahindo Masika","Grâce","F","Comptable","Finances"],["AG003","Bahati Mumbere","Joël","M","Technicien","Technique"],["AG004","Syauswa Kavira","Marie","F","Secrétaire","Administration"],["AG005","Kambale Vuyiri","Eric","M","Caissier","Finances"],["AG006","Paluku Muhindo","David","M","Ingénieur","Technique"]].map(a=>({id:a[0],nom:a[1],pre:a[2],sx:a[3],fn:a[4],sv:a[5],eng:"",tel:"",st:"Actif"})),
+ rec:{},audit:[]}}
+function load(){try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){S=null}if(!S)S=seed()}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+const $=s=>document.querySelector(s),esc=s=>String(s==null?"":s).replace(/[&<>"]/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[m]));
+const pad=n=>String(n).padStart(2,"0"),ymd=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const today=()=>ymd(new Date());
+const role=()=>$("#role").value;
+const code=c=>S.codes.find(x=>x.c===c)||{c:c,l:c,col:"#888",pres:false};
+const tag=c=>c?`<span class="tag" style="background:${code(c).col}" title="${esc(code(c).l)}">${esc(c)}</span>`:`<span style="color:var(--mu)">·</span>`;
+function log(act,old,nw){S.audit.unshift({t:new Date().toLocaleString("fr-FR"),r:role(),a:act,o:old||"",n:nw||""});S.audit=S.audit.slice(0,300)}
+function isWork(d){const g=new Date(d+"T00:00:00");return S.settings.work.includes(g.getDay())&&!S.settings.hol.includes(d)}
+function days(a,b){const o=[];let d=new Date(a+"T00:00:00");const e=new Date(b+"T00:00:00");while(d<=e){o.push(ymd(d));d.setDate(d.getDate()+1)}return o}
+function tally(id,list){const t={},w=list.filter(isWork);let p=0;w.forEach(d=>{const r=S.rec[d+"|"+id];if(r){t[r.c]=(t[r.c]||0)+1;if(code(r.c).pres)p++}});return{t,p,w:w.length}}
+function period(ym,per){const[y,m]=ym.split("-").map(Number),last=new Date(y,m,0).getDate();let a=1,b=last;
+ if(per==="Q1")b=Math.min(15,last);else if(per==="Q2")a=16;else if(per[0]==="S"){const n=+per[1];a=7*(n-1)+1;b=Math.min(7*n,last)}
+ if(a>last)return[];if(per==="AN")return days(y+"-01-01",y+"-12-31");return days(y+"-"+pad(m)+"-"+pad(a),y+"-"+pad(m)+"-"+pad(b))}
+let tab="dash",curDay=today(),curMonth=today().slice(0,7),per="M",svc="",fiche=null,pmsg=null;
+function nav(){$("#nav").innerHTML=TABS.map(t=>`<button class="${t[0]===tab?"on":""}" data-t="${t[0]}">${t[1]}</button>`).join("");$("#ti").textContent=S.settings.inst}
+function render(){nav();({dash,point,agents,suivi,param})[tab]()}
+function dash(){
+ const rs=S.agents.map(a=>S.rec[curDay+"|"+a.id]).filter(Boolean),n=c=>rs.filter(r=>r.c===c).length;
+ const absent=n("AN")+n("AJ"),pres=rs.filter(r=>code(r.c).pres).length;
+ const cards=[["Effectif",S.agents.length],["Présents",pres],["Absents",absent],["Malades",n("M")],["En congé",n("C")],["En retard",n("R")],["En déplacement",n("DP")],["Non pointés",S.agents.length-rs.length]];
+ const by=S.codes.map(c=>[c.c+" "+c.l,n(c.c),c.col]).filter(x=>x[1]);
+ const mx=Math.max(1,...by.map(x=>x[1]));
+ const days_=period(curMonth,"M"),svs=[...new Set(S.agents.map(a=>a.sv))];
+ const sv=svs.map(s=>{const ag=S.agents.filter(a=>a.sv===s);let p=0,w=0;ag.forEach(a=>{const t=tally(a.id,days_);p+=t.p;w+=t.w});return[s,w?Math.round(p/w*100):0]});
+ const wk=[1,2,3,4,5].map(i=>{const l=period(curMonth,"S"+i);if(!l.length)return null;let p=0,w=0;S.agents.forEach(a=>{const t=tally(a.id,l);p+=t.p;w+=t.w});return["S"+i,w?Math.round(p/w*100):0]}).filter(Boolean);
+ const bars=(arr,u)=>arr.map(x=>`<div class="bar"><span>${esc(x[0])}</span><i style="width:${Math.max(2,x[1]/(u||1)*60)}%;${x[2]?"background:"+x[2]:""}"></i><b>${x[1]}${u===100?" %":""}</b></div>`).join("")||"<p style='color:var(--mu)'>Aucune donnée.</p>";
+ $("#v").innerHTML=`<div class="row"><label>Jour<input type="date" id="dd" value="${curDay}"></label><label>Mois (graphiques)<input type="month" id="dm" value="${curMonth}"></label></div>
+ <div class="grid" style="margin-bottom:14px">${cards.map(c=>`<div class="stat"><b>${c[1]}</b><span>${c[0]}</span></div>`).join("")}</div>
+ <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr))">
+ <div class="card"><h2>Répartition du jour</h2>${bars(by,mx)}</div>
+ <div class="card"><h2>Présence par semaine du mois</h2>${bars(wk,100)}</div>
+ <div class="card"><h2>Taux de présence par service (mois)</h2>${bars(sv,100)}</div></div>`;
+ $("#dd").onchange=e=>{curDay=e.target.value;render()};$("#dm").onchange=e=>{curMonth=e.target.value||curMonth;render()}}
+function point(){
+ const rows=S.agents.map(a=>{const r=S.rec[curDay+"|"+a.id];return`<tr><td>${esc(a.id)}</td><td>${esc(a.nom+" "+a.pre)}</td><td>${esc(a.sv)}</td><td>${r?tag(r.c):"<i style='color:var(--mu)'>Non pointé</i>"}</td><td>${esc(r?r.arr:"")}</td></tr>`}).join("");
+ $("#v").innerHTML=`<div class="card"><h2>Pointage du jour</h2>
+ <div class="row"><label>Date<input type="date" id="pd" value="${curDay}"></label><label>ID de l’agent<input id="pid" placeholder="AG001" autocomplete="off"></label><button class="b" id="pf">Rechercher</button></div>
+ <div id="pz"></div>${pmsg?`<div class="msg ${pmsg[0]}">${esc(pmsg[1])}</div>`:""}</div>
+ <div class="card"><h2>Liste générale du ${curDay}</h2><div class="sc"><table><tr><th>ID</th><th>Agent</th><th>Service</th><th>Statut</th><th>Arrivée</th></tr>${rows}</table></div></div>`;
+ $("#pd").onchange=e=>{curDay=e.target.value;pmsg=null;render()};
+ const find=()=>{const id=$("#pid").value.trim().toUpperCase(),a=S.agents.find(x=>x.id.toUpperCase()===id);pmsg=null;
+  if(!a){$("#pz").innerHTML=`<div class="msg er">Aucun agent avec l’ID « ${esc(id)} ».</div>`;return}
+  const ex=S.rec[curDay+"|"+a.id],now=new Date().toTimeString().slice(0,5);
+  $("#pz").innerHTML=`<div class="pf"><div class="ph">${esc((a.nom[0]||"")+(a.pre[0]||""))}</div><div><b>${esc(a.nom+" "+a.pre)}</b><br>${esc(a.fn)} · ${esc(a.sv)}</div></div>
+  ${ex?`<div class="msg er">Cet agent est déjà pointé aujourd’hui (${esc(ex.c)}). ${role()==="admin"?"Vous pouvez modifier, l’opération sera journalisée.":"Seul l’administrateur peut modifier un pointage."}</div>`:""}
+  <div class="row" style="margin-top:10px"><label>Statut<select id="pc">${S.codes.map(c=>`<option value="${esc(c.c)}" ${ex&&ex.c===c.c?"selected":""}>${esc(c.c)} · ${esc(c.l)}</option>`).join("")}</select></label>
+  <label>Arrivée<input type="time" id="pa" value="${ex?ex.arr:now}"></label><label>Départ<input type="time" id="pdp" value="${ex?ex.dep:""}"></label>
+  <label>Observation<input id="po" value="${esc(ex?ex.obs:"")}" placeholder="Motif, pièce justificative…"></label>
+  <button class="b" id="ps" ${ex&&role()!=="admin"?"disabled":""}>${ex?"Modifier":"Enregistrer"}</button></div>`;
+  $("#ps").onclick=()=>{const k=curDay+"|"+a.id,old=S.rec[k],nw={c:$("#pc").value,arr:$("#pa").value,dep:$("#pdp").value,obs:$("#po").value};
+   if(old&&role()!=="admin")return;
+   S.rec[k]=nw;log((old?"Modification":"Pointage")+" "+a.id+" "+curDay,old?old.c+" "+old.arr:"",nw.c+" "+nw.arr);save();pmsg=["",a.nom+" : "+nw.c+" enregistré."];render()}};
+ $("#pf").onclick=find;$("#pid").onkeydown=e=>{if(e.key==="Enter")find()}}
+function agents(){
+ const can=role()==="admin";
+ $("#v").innerHTML=`${can?`<div class="card np"><h2>Nouvel agent</h2><div class="row"><label>ID<input id="n1"></label><label>Nom et postnom<input id="n2"></label><label>Prénom<input id="n3"></label><label>Sexe<select id="n4"><option>M</option><option>F</option></select></label><label>Fonction<input id="n5"></label><label>Service<input id="n6"></label><label>Téléphone<input id="n7"></label><button class="b" id="na">Ajouter</button></div><div id="am"></div></div>`:`<div class="msg">Seul l’administrateur gère les agents.</div>`}
+ <div class="card"><h2>Agents (${S.agents.length})</h2><div class="sc"><table><tr><th>ID</th><th>Nom</th><th>Prénom</th><th>Sexe</th><th>Fonction</th><th>Service</th><th>Téléphone</th><th></th></tr>${S.agents.map(a=>`<tr><td>${esc(a.id)}</td><td>${esc(a.nom)}</td><td>${esc(a.pre)}</td><td>${esc(a.sx)}</td><td>${esc(a.fn)}</td><td>${esc(a.sv)}</td><td>${esc(a.tel)}</td><td>${can?`<a class="l" data-del="${esc(a.id)}">Supprimer</a>`:""}</td></tr>`).join("")}</table></div></div>`;
+ if(can){$("#na").onclick=()=>{const id=$("#n1").value.trim().toUpperCase();if(!id||!$("#n2").value.trim()){$("#am").innerHTML="<div class='msg er'>ID et nom obligatoires.</div>";return}
+  if(S.agents.some(a=>a.id.toUpperCase()===id)){$("#am").innerHTML="<div class='msg er'>Cet ID existe déjà.</div>";return}
+  S.agents.push({id,nom:$("#n2").value.trim(),pre:$("#n3").value.trim(),sx:$("#n4").value,fn:$("#n5").value,sv:$("#n6").value||"Administration",tel:$("#n7").value,eng:"",st:"Actif"});log("Ajout agent "+id);save();render()};
+  document.querySelectorAll("[data-del]").forEach(x=>x.onclick=()=>{if(confirm("Supprimer cet agent ?")){S.agents=S.agents.filter(a=>a.id!==x.dataset.del);log("Suppression agent "+x.dataset.del);save();render()}})}}
+function suivi(){
+ if(fiche)return ficheV();
+ const list=period(curMonth,per),svs=[...new Set(S.agents.map(a=>a.sv))],ag=S.agents.filter(a=>!svc||a.sv===svc);
+ const wsl=[1,2,3,4,5].map(i=>period(curMonth,"S"+i));
+ const data=ag.map((a,i)=>{const t=tally(a.id,list);return{a,i,t,wk:wsl.map(l=>l.length?tally(a.id,l).p:"")}});
+ const col=["P"].concat(["AN","AJ","M","C","R","DP","F","FO"]);
+ const w=list.filter(isWork).length;
+ const head=`<tr><th>N°</th><th>ID</th><th>Agent</th><th>Service</th>${wsl.map((l,i)=>l.length?`<th class="n">S${i+1}</th>`:"").join("")}<th class="n">Présences</th>${col.slice(1).map(c=>`<th class="n">${c}</th>`).join("")}<th class="n">Taux</th></tr>`;
+ const body=data.map(d=>`<tr><td>${d.i+1}</td><td>${esc(d.a.id)}</td><td><a class="l" data-f="${esc(d.a.id)}">${esc(d.a.nom+" "+d.a.pre)}</a></td><td>${esc(d.a.sv)}</td>${d.wk.map(x=>x===""?"":`<td class="n">${x}</td>`).join("")}<td class="n"><b>${d.t.p}</b></td>${col.slice(1).map(c=>`<td class="n">${d.t.t[c]||0}</td>`).join("")}<td class="n"><b>${w?Math.round(d.t.p/w*1000)/10:0} %</b></td></tr>`).join("");
+ S._last={head,data,col,wsl,w};
+ $("#v").innerHTML=`<div class="card"><h2>Suivi et rapports</h2><div class="row np"><label>Mois<input type="month" id="sm" value="${curMonth}"></label>
+ <label>Période<select id="sp">${[["M","Mois complet"],["Q1","Quinzaine 1 (1-15)"],["Q2","Quinzaine 2 (16-fin)"],["S1","Semaine 1"],["S2","Semaine 2"],["S3","Semaine 3"],["S4","Semaine 4"],["S5","Semaine 5"],["AN","Année entière"]].map(o=>`<option value="${o[0]}" ${o[0]===per?"selected":""}>${o[1]}</option>`).join("")}</select></label>
+ <label>Service<select id="ss"><option value="">Tous</option>${svs.map(s=>`<option ${s===svc?"selected":""}>${esc(s)}</option>`).join("")}</select></label>
+ <button class="b g" id="ec">CSV</button><button class="b g" id="ex">Excel</button><button class="b" id="ep">PDF / Imprimer</button></div>
+ <p style="margin:4px 0 10px"><b>${esc(S.settings.inst)}</b> · Rapport du ${esc(list[0]||"")} au ${esc(list[list.length-1]||"")} · édité le ${new Date().toLocaleDateString("fr-FR")} · ${w} jours ouvrables</p>
+ <div class="sc"><table>${head}${body}</table></div><div id="ex2" class="np"></div>
+ <p style="color:var(--mu);font-size:12.5px">Taux de présence = jours de présence (P et R) / jours ouvrables × 100. Les jours fériés et non ouvrables ne comptent pas comme absences.</p></div>`;
+ $("#sm").onchange=e=>{curMonth=e.target.value||curMonth;render()};$("#sp").onchange=e=>{per=e.target.value;render()};$("#ss").onchange=e=>{svc=e.target.value;render()};
+ document.querySelectorAll("[data-f]").forEach(x=>x.onclick=()=>{fiche=x.dataset.f;render()});
+ $("#ep").onclick=()=>window.print();
+ const exp=sep=>{const rows=[["N°","ID","Agent","Service"].concat(wsl.map((l,i)=>l.length?"S"+(i+1):null).filter(Boolean),["Présences"],col.slice(1),["Taux %"])];
+  data.forEach(d=>rows.push([d.i+1,d.a.id,d.a.nom+" "+d.a.pre,d.a.sv].concat(d.wk.filter(x=>x!==""),[d.t.p],col.slice(1).map(c=>d.t.t[c]||0),[w?Math.round(d.t.p/w*1000)/10:0])));
+  const txt=rows.map(r=>r.map(c=>sep===","?'"'+String(c).replace(/"/g,'""')+'"':c).join(sep)).join("\n");
+  $("#ex2").innerHTML=`<p>Copiez ce contenu puis collez-le dans un fichier ou dans Excel.</p><textarea id="tx" readonly></textarea>`;$("#tx").value=txt;$("#tx").select();try{navigator.clipboard.writeText(txt)}catch(e){}};
+ $("#ec").onclick=()=>exp(",");$("#ex").onclick=()=>exp("\t")}
+function ficheV(){
+ const a=S.agents.find(x=>x.id===fiche);if(!a){fiche=null;return suivi()}
+ const l=period(curMonth,"M"),t=tally(a.id,l);
+ $("#v").innerHTML=`<div class="card"><p class="np"><a class="l" id="bk">← Retour au tableau</a></p><div class="pf"><div class="ph">${esc((a.nom[0]||"")+(a.pre[0]||""))}</div><div><b>${esc(a.nom+" "+a.pre)}</b> (${esc(a.id)})<br>${esc(a.fn)} · ${esc(a.sv)}</div></div>
+ <p>${MOIS[+curMonth.slice(5)-1]} ${curMonth.slice(0,4)} : ${t.p} présence(s) sur ${t.w} jours ouvrables, soit ${t.w?Math.round(t.p/t.w*1000)/10:0} %.</p>
+ <div class="sc"><table><tr><th>Date</th><th>Statut</th><th>Arrivée</th><th>Départ</th><th>Observation</th></tr>${l.map(d=>{const r=S.rec[d+"|"+a.id],wk=isWork(d);return`<tr><td>${d}${wk?"":" <i style='color:var(--mu)'>(non ouvrable)</i>"}</td><td>${r?tag(r.c):tag("")}</td><td>${esc(r?r.arr:"")}</td><td>${esc(r?r.dep:"")}</td><td>${esc(r?r.obs:"")}</td></tr>`}).join("")}</table></div></div>`;
+ $("#bk").onclick=()=>{fiche=null;render()}}
+function param(){
+ const can=role()==="admin",D=["Dim","Lun","Mar","Mer","Jeu","Ven","Sam"];
+ if(!can){$("#v").innerHTML=`<div class="msg">Les paramètres sont réservés à l’administrateur.</div><div class="card"><h2>Piste d’audit</h2>${auditT()}</div>`;return}
+ $("#v").innerHTML=`<div class="card"><h2>Règles générales</h2><div class="row"><label>Institution<input id="p1" value="${esc(S.settings.inst)}"></label><label>Arrivée officielle<input type="time" id="p2" value="${S.settings.start}"></label><label>Départ officiel<input type="time" id="p3" value="${S.settings.end}"></label></div>
+ <div class="row">${D.map((d,i)=>`<label style="flex-direction:row;align-items:center;gap:4px"><input type="checkbox" data-wd="${i}" ${S.settings.work.includes(i)?"checked":""}>${d}</label>`).join("")}</div>
+ <label style="font-size:12px;color:var(--mu)">Jours fériés (AAAA-MM-JJ, un par ligne)<textarea id="p4" style="min-height:70px">${esc(S.settings.hol.join("\n"))}</textarea></label>
+ <p><button class="b" id="psv">Enregistrer les règles</button></p></div>
+ <div class="card"><h2>Codes de présence et d’absence</h2><div class="sc"><table><tr><th>Code</th><th>Signification</th><th>Couleur</th><th>Compte comme présence</th><th></th></tr>${S.codes.map((c,i)=>`<tr><td><input style="width:64px" data-c="${i}" data-k="c" value="${esc(c.c)}"></td><td><input data-c="${i}" data-k="l" value="${esc(c.l)}"></td><td><input type="color" data-c="${i}" data-k="col" value="${c.col}"></td><td><input type="checkbox" data-c="${i}" data-k="pres" ${c.pres?"checked":""}></td><td><a class="l" data-dc="${i}">Supprimer</a></td></tr>`).join("")}</table></div>
+ <p><button class="b g" id="ac">Ajouter un code</button></p></div>
+ <div class="card"><h2>Piste d’audit</h2>${auditT()}</div>`;
+ $("#psv").onclick=()=>{S.settings.inst=$("#p1").value;S.settings.start=$("#p2").value;S.settings.end=$("#p3").value;S.settings.work=[...document.querySelectorAll("[data-wd]")].filter(x=>x.checked).map(x=>+x.dataset.wd);S.settings.hol=$("#p4").value.split("\n").map(x=>x.trim()).filter(Boolean);log("Modification des paramètres");save();render()};
+ document.querySelectorAll("[data-c]").forEach(x=>x.onchange=()=>{const c=S.codes[+x.dataset.c],k=x.dataset.k;c[k]=k==="pres"?x.checked:x.value;log("Modification code "+c.c);save()});
+ document.querySelectorAll("[data-dc]").forEach(x=>x.onclick=()=>{S.codes.splice(+x.dataset.dc,1);log("Suppression d’un code");save();render()});
+ $("#ac").onclick=()=>{S.codes.push({c:"NV",l:"Nouveau code",col:"#888888",pres:false});save();render()}}
+function auditT(){return`<div class="sc"><table><tr><th>Date</th><th>Profil</th><th>Opération</th><th>Avant</th><th>Après</th></tr>${S.audit.slice(0,60).map(x=>`<tr><td>${esc(x.t)}</td><td>${esc(x.r)}</td><td>${esc(x.a)}</td><td>${esc(x.o)}</td><td>${esc(x.n)}</td></tr>`).join("")||"<tr><td colspan=5>Aucune opération.</td></tr>"}</table></div>`}
+load();
+$("#nav").onclick=e=>{const t=e.target.dataset.t;if(t){tab=t;fiche=null;render()}};
+$("#role").onchange=render;
+render();
+})();
+</script>
+</body>
+</html>
